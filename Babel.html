@@ -699,6 +699,11 @@ body.card-lifted .bk-card.is-reading{box-shadow:inset 2px 0 0 var(--accent);padd
 .eta-tout{margin-top:12px}
 .sh-n{font-family:var(--display);font-size:27px;font-weight:600;color:var(--text);line-height:1;font-variation-settings:"opsz" 72,"wght" 600}
 .sh-l{font-family:var(--ui);font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin-top:7px}
+/* Five cards on a two-column grid: days read runs the full width, number and
+   label side by side, so the grid has no orphan. */
+.sh-card.sh-wide{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:10px;padding:13px 8px}
+.sh-card.sh-wide .sh-n{font-size:22px}
+.sh-card.sh-wide .sh-l{margin-top:0}
 #screen-stats .progress-wrap .storage-detail{text-align:left;margin-top:8px;font-size:11.5px}
 .stat-mini-row{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:16px 0}
 .stat-mini{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:13px 14px}
@@ -876,18 +881,31 @@ body.card-lifted .bk-card.is-reading{box-shadow:inset 2px 0 0 var(--accent);padd
 .rt-fmt button{flex:1;padding:7px 0;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--text-muted);font-family:var(--ui);font-size:12px;cursor:pointer}
 .rt-fmt button.on{border-color:var(--accent);color:var(--accent);background:var(--surface)}
 .fs-bar{display:flex;gap:8px;margin-top:8px;flex-basis:100%;width:100%}
-.fs-wrap{position:relative;flex:1}
-.fs-btn{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font-family:var(--ui);font-size:12.5px;cursor:pointer}
+.fs-btn{flex:1;width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font-family:var(--ui);font-size:12.5px;cursor:pointer}
 .fs-btn.on{border-color:var(--accent);color:var(--accent)}
 .fs-count{font-weight:700}
-.fs-panel{position:absolute;z-index:60;top:calc(100% + 6px);left:0;right:auto;width:min(340px,88vw);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius,14px);padding:11px;box-shadow:0 8px 26px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:8px}
-.fs-panel{max-height:66vh;overflow-y:auto}
-/* Sort sits at the right edge — anchor its panel there so it can't run off-screen. */
-#fs-panel-sort{left:auto;right:0}
-.fs-panel.hidden{display:none}
 .fs-row{display:flex;align-items:center;gap:8px}
 .fs-row span{flex:none;width:74px;font-family:var(--ui);font-size:11.5px;color:var(--text-muted)}
 .fs-row select{flex:1;min-width:0;padding:7px 8px;font-family:var(--ui);font-size:12.5px;border:1px solid var(--border);border-radius:8px;background:var(--bg1);color:var(--text);outline:none}
+.fs-head{display:flex;align-items:center;gap:6px;margin:2px 0 6px}
+.fs-head .shop-t{flex:1}
+.fs-clr{background:none;border:0;color:var(--text-muted);font-family:var(--ui);font-size:12.5px;font-weight:600;padding:8px;cursor:pointer}
+.fs-x{width:36px;height:36px;flex:none;border-radius:50%;border:1px solid var(--border);background:transparent;color:var(--text);font-size:16px;line-height:1;cursor:pointer}
+.fs-x:active{border-color:var(--accent);color:var(--accent)}
+.fs-lbl{font-family:var(--ui);font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--text-muted);margin:12px 0 7px}
+.fs-chips{display:flex;flex-wrap:wrap;gap:6px}
+.fs-chip{padding:7px 12px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--text-muted);font-family:var(--ui);font-size:12.5px;font-weight:500;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fs-chip.on{border-color:var(--accent);color:var(--accent);background:var(--accent-shadow)}
+.fs-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.fs-f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fs-f span{font-family:var(--ui);font-size:10.5px;color:var(--text-muted)}
+.fs-f select{width:100%;min-width:0;padding:8px;font-family:var(--ui);font-size:12.5px;border:1px solid var(--border);border-radius:8px;background:var(--bg1);color:var(--text);outline:none}
+.fs-done{width:100%;margin-top:16px;padding:12px;border:0;border-radius:11px;background:var(--accent);color:var(--surface);font-family:var(--ui);font-size:13.5px;font-weight:600;cursor:pointer}
+.fs-sortlist{display:flex;flex-direction:column}
+.fs-so{display:flex;justify-content:space-between;align-items:center;padding:12px 4px;border:0;border-bottom:1px solid var(--border);background:none;color:var(--text);font-family:var(--ui);font-size:13.5px;text-align:left;cursor:pointer}
+.fs-so:last-child{border-bottom:0}
+.fs-so.on{color:var(--accent)}
+.fs-so .ck{opacity:0}.fs-so.on .ck{opacity:1}
 .fs-clear{margin-top:2px;padding:8px;border:1px dashed var(--border);border-radius:9px;background:transparent;color:var(--text-muted);font-family:var(--ui);font-size:12px;cursor:pointer}
 .fs-clear:active{border-color:var(--accent);color:var(--accent)}
 .ds-year{cursor:pointer}
@@ -1426,57 +1444,8 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
     <div class="filter-row">
       <input type="text" id="search-input" placeholder="Search title, author, series&hellip;" oninput="applyFiltersDebounced()"/>
       <div class="fs-bar">
-        <div class="fs-wrap">
-          <button class="fs-btn" id="fs-filter-btn" onclick="toggleFsPanel('filter')">Filter<span class="fs-count" id="fs-count"></span></button>
-          <div class="fs-panel hidden" id="fs-panel-filter">
-            <label class="fs-row"><span>Status</span><select id="ff-status" onchange="applyFilters()">
-              <option value="">Any</option><option value="unread">Unread</option>
-              <option value="reading">Reading</option><option value="read">Read</option>
-            </select></label>
-            <label class="fs-row"><span>Favourite</span><select id="ff-fav" onchange="applyFilters()">
-              <option value="">Any</option><option value="yes">Favourites only</option><option value="no">Not favourited</option>
-            </select></label>
-            <label class="fs-row"><span>Genre</span><select id="ff-genre" onchange="applyFilters()"><option value="">Any</option></select></label>
-            <label class="fs-row"><span>Author</span><select id="ff-author" onchange="applyFilters()"><option value="">Any</option></select></label>
-            <label class="fs-row"><span>Series</span><select id="ff-series" onchange="applyFilters()"><option value="">Any</option></select></label>
-            <label class="fs-row"><span>Translator</span><select id="ff-trans" onchange="applyFilters()"><option value="">Any</option></select></label>
-            <label class="fs-row"><span>Rating</span><select id="ff-rating" onchange="applyFilters()">
-              <option value="">Any</option><option value="unrated">Unrated</option>
-              <option value="5">5&#9733;</option><option value="4">4&#9733; and up</option>
-              <option value="3">3&#9733; and up</option><option value="2">2&#9733; and up</option><option value="1">1&#9733; and up</option>
-            </select></label>
-            <label class="fs-row"><span>Notes</span><select id="ff-review" onchange="applyFilters()">
-              <option value="">Any</option><option value="yes">Has notes</option><option value="no">No notes</option>
-            </select></label>
-            <label class="fs-row"><span>Length</span><select id="ff-len" onchange="applyFilters()">
-              <option value="">Any</option><option value="s">Under 200p</option><option value="m">200&ndash;500p</option><option value="l">Over 500p</option>
-            </select></label>
-            <label class="fs-row"><span>Format</span><select id="ff-fmt" onchange="applyFilters()">
-              <option value="">Any</option><option value="audio">Has audiobook</option><option value="print">Print only</option>
-            </select></label>
-            <label class="fs-row"><span>Optional</span><select id="ff-opt" onchange="applyFilters()">
-              <option value="">Any</option><option value="yes">Optional only</option><option value="no">Hide optional</option>
-            </select></label>
-            <button class="fs-clear" onclick="clearFilters()">Clear filters</button>
-          </div>
-        </div>
-        <div class="fs-wrap">
-          <button class="fs-btn" id="fs-sort-btn" onclick="toggleFsPanel('sort')">Sort</button>
-          <div class="fs-panel hidden" id="fs-panel-sort">
-            <label class="fs-row"><span>Order by</span><select id="ff-sort" onchange="applyFilters()">
-              <option value="title">Title A&ndash;Z</option><option value="title-d">Title Z&ndash;A</option>
-              <option value="author">Author A&ndash;Z</option><option value="author-d">Author Z&ndash;A</option>
-              <option value="rating-d">Rating, highest</option><option value="rating">Rating, lowest</option>
-              <option value="pages-d">Longest</option><option value="pages">Shortest</option>
-              <option value="progress-d">Furthest along</option>
-              <option value="recent">Recently read</option>
-              <option value="finished">Recently finished</option>
-              <option value="time-d">Most time read</option>
-              <option value="series">Series, then order</option>
-              <option value="added-d">Recently added</option><option value="added">Oldest added</option>
-            </select></label>
-          </div>
-        </div>
+        <button class="fs-btn" id="fs-filter-btn" onclick="openFsSheet('filter')">Filter<span class="fs-count" id="fs-count"></span></button>
+        <button class="fs-btn" id="fs-sort-btn" onclick="openFsSheet('sort')">Sort</button>
       </div>
       <select id="genre-select" onchange="syncPillFromSelect()" style="display:none"><option value="">All genres</option></select>
       <select id="read-select" onchange="applyFilters()" style="display:none">
@@ -1491,10 +1460,11 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
     <section class="screen hidden" id="screen-stats" data-screen-label="Stats">
       <div class="appbar"><div class="appbar-title">Stats</div></div>
   <div class="stats-hero">
-    <div class="sh-card tappable" onclick="openStatSheet('read')"><div class="sh-n" id="stat-read">0</div><div class="sh-l">read</div></div>
+    <div class="sh-card tappable" onclick="openStatSheet('read')"><div class="sh-n" id="stat-read">0</div><div class="sh-l">books read</div></div>
+    <div class="sh-card tappable" onclick="openStatSheet('reads')"><div class="sh-n" id="stat-reads">0</div><div class="sh-l">total books read</div></div>
     <div class="sh-card tappable" onclick="openStatSheet('pages')"><div class="sh-n" id="stat-pages-read">0</div><div class="sh-l">pages read</div></div>
     <div class="sh-card tappable" onclick="openStatSheet('listened')"><div class="sh-n" id="stat-listened">0</div><div class="sh-l">listened</div></div>
-    <div class="sh-card"><div class="sh-n" id="stat-streak">0</div><div class="sh-l">days read</div></div>
+    <div class="sh-card sh-wide"><div class="sh-n" id="stat-streak">0</div><div class="sh-l">days read</div></div>
   </div>
   <div class="progress-wrap">
     <div class="progress-header"><span>Library progress</span><span id="pct-label">0%</span></div>
@@ -1598,6 +1568,55 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
       <div id="eta-target-out" class="eta-tout"></div>
     </div>
     <div class="modal-btns" style="margin-top:14px"><button class="modal-cancel" onclick="closeEta()">Done</button></div>
+  </div>
+</div>
+<div class="sheet-overlay hidden" id="fs-sheet-filter" onclick="if(event.target===this)closeFsSheet()">
+  <div class="sheet fs-sheet">
+    <div class="sheet-grab" onclick="closeFsSheet()"></div>
+    <div class="fs-head">
+      <span class="shop-t">Filter</span>
+      <button class="fs-clr" onclick="clearFilters()">Clear</button>
+      <button class="fs-x" onclick="closeFsSheet()" aria-label="Close">&#x2715;</button>
+    </div>
+    <div class="fs-lbl">Status</div>
+    <div class="fs-chips" data-for="ff-status">
+      <button class="fs-chip" data-v="">Any</button><button class="fs-chip" data-v="unread">Unread</button><button class="fs-chip" data-v="reading">Reading</button><button class="fs-chip" data-v="read">Read</button><button class="fs-chip fs-fav" data-for="ff-fav" data-v="yes">&#9829; Favourites</button>
+    </div>
+    <div class="fs-lbl">Rating</div>
+    <div class="fs-chips" data-for="ff-rating">
+      <button class="fs-chip" data-v="">Any</button><button class="fs-chip" data-v="1">&le;1&#9733;</button><button class="fs-chip" data-v="2">&le;2&#9733;</button><button class="fs-chip" data-v="3">&le;3&#9733;</button><button class="fs-chip" data-v="4">&le;4&#9733;</button><button class="fs-chip" data-v="5">&le;5&#9733;</button><button class="fs-chip" data-v="unrated">Unrated</button>
+    </div>
+    <div class="fs-lbl">Format</div>
+    <div class="fs-chips" data-for="ff-fmt">
+      <button class="fs-chip" data-v="">Any</button><button class="fs-chip" data-v="audio">Has audiobook</button><button class="fs-chip" data-v="print">Print only</button>
+    </div>
+    <input type="hidden" id="ff-status" value=""/><input type="hidden" id="ff-fav" value=""/>
+    <input type="hidden" id="ff-rating" value=""/><input type="hidden" id="ff-fmt" value=""/>
+    <div class="fs-lbl">More</div>
+    <div class="fs-grid">
+      <label class="fs-f"><span>Genre</span><select id="ff-genre" onchange="applyFilters()"><option value="">Any</option></select></label>
+      <label class="fs-f"><span>Author</span><select id="ff-author" onchange="applyFilters()"><option value="">Any</option></select></label>
+      <label class="fs-f"><span>Series</span><select id="ff-series" onchange="applyFilters()"><option value="">Any</option></select></label>
+      <label class="fs-f"><span>Translator</span><select id="ff-trans" onchange="applyFilters()"><option value="">Any</option></select></label>
+      <label class="fs-f"><span>Length</span><select id="ff-len" onchange="applyFilters()">
+        <option value="">Any</option><option value="s">Under 200p</option><option value="m">200&ndash;500p</option><option value="l">Over 500p</option>
+      </select></label>
+      <label class="fs-f"><span>Notes</span><select id="ff-review" onchange="applyFilters()">
+        <option value="">Any</option><option value="yes">Has notes</option><option value="no">No notes</option>
+      </select></label>
+    </div>
+    <button class="fs-done" onclick="closeFsSheet()">Show <span id="fs-done-n">0</span> books</button>
+  </div>
+</div>
+<div class="sheet-overlay hidden" id="fs-sheet-sort" onclick="if(event.target===this)closeFsSheet()">
+  <div class="sheet fs-sheet">
+    <div class="sheet-grab" onclick="closeFsSheet()"></div>
+    <div class="fs-head">
+      <span class="shop-t">Sort</span>
+      <button class="fs-x" onclick="closeFsSheet()" aria-label="Close">&#x2715;</button>
+    </div>
+    <input type="hidden" id="ff-sort" value="title"/>
+    <div class="fs-sortlist" id="fs-sortlist"></div>
   </div>
 </div>
 <div class="sheet-overlay hidden" id="stat-sheet" onclick="if(event.target===this)closeStatSheet()">
@@ -2847,6 +2866,18 @@ function setMyRating(idx,val){
 // data at all falls back to the book's length, which is the only estimate
 // available for anything finished before the timer existed. Audio reads are
 // skipped: minutes are not pages, and they feed the listening total instead.
+// How many times a book has been finished: every read-through with an end
+// date, and a ticked book counts as at least one even when no read carries a
+// date. Starting a reread unticks the book (it is "reading" again), but its
+// earlier finishes are still on record — so neither "books read" nor the
+// total drops while a reread is under way. Hearth's finished count uses this
+// same function, so the two can never disagree.
+function finishesFor(b,isRead){
+  if(!b) return 0;
+  var n=(b.sessions||[]).filter(function(x){ return x && (x.end||'').trim(); }).length;
+  return Math.max(n, isRead?1:0);
+}
+function hasFinished(i){ return finishesFor(books[i], readSet.has(i))>0; }
 function pagesReadFor(b,isRead){
   if(!b) return 0;
   var pages=b.pages||0, ss=b.sessions||[], total=0, i;
@@ -2910,10 +2941,14 @@ function _statBooks(kind){
   var out=[];
   for(var i=0;i<books.length;i++){
     var b=books[i], isRead=readSet.has(i), val=0, sub='';
-    if(kind==='read'){
-      if(!isRead) continue;
-      var pr=pagesReadFor(b,true), ml=minsListenedFor(b,true);
-      val=1; sub = ml ? fmtMins(ml)+' listened' : (pr ? pr.toLocaleString()+' pages' : '');
+    if(kind==='read' || kind==='reads'){
+      var fin=finishesFor(b,isRead);
+      if(!fin) continue;
+      var pr=pagesReadFor(b,isRead), ml=minsListenedFor(b,isRead);
+      val = kind==='reads' ? fin : 1;
+      sub = [fin>1 ? 'read '+fin+' times' : '',
+             ml ? fmtMins(ml)+' listened' : (pr ? pr.toLocaleString()+' pages' : '')]
+            .filter(Boolean).join(' \u00b7 ');
     } else if(kind==='pages'){
       val=pagesReadFor(b,isRead);
       if(!val) continue;
@@ -2983,10 +3018,12 @@ function _statRender(){
   if(backEl) backEl.classList.add('hidden');             // the books list
   var kind=_statKind, rows2=_statBooks(kind);
   titleEl.textContent = kind==='read' ? 'Books read'
+                      : kind==='reads' ? 'Total books read'
                       : kind==='pages' ? 'Pages read' : 'Listened';
   var tot2=0;
   rows2.forEach(function(r){ tot2 += (kind==='read'?1:r.val); });
   sumEl.textContent = kind==='read' ? rows2.length+' book'+(rows2.length!==1?'s':'')
+                    : kind==='reads' ? tot2+' finish'+(tot2!==1?'es':'')
                     : kind==='pages' ? tot2.toLocaleString()+' pages'
                     : fmtMins(tot2);
   listEl.innerHTML = rows2.length ? rows2.map(function(r){
@@ -2998,15 +3035,20 @@ function _statRender(){
 }
 
 function updateStats(){
-  var total=books.length, read=0, pages=0, pagesRead=0;
+  var total=books.length, read=0, reads=0, pages=0, pagesRead=0;
   for(var i=0;i<books.length;i++){
     pages += books[i].pages;
-    if(readSet.has(i)) read++;
+    // "Books read" counts each book once it has been finished at least once;
+    // "total books read" counts every finish, rereads included.
+    var _f=finishesFor(books[i], readSet.has(i));
+    if(_f>0) read++;
+    reads += _f;
     pagesRead += pagesReadFor(books[i], readSet.has(i));
   }
   var pct=total?Math.round(read/total*100):0;
   document.getElementById("stat-total").textContent=total;
   document.getElementById("stat-read").textContent=read;
+  var _rs=document.getElementById("stat-reads"); if(_rs) _rs.textContent=reads;
   document.getElementById("stat-togo").textContent=total-read;
   document.getElementById("stat-pages").textContent=pages.toLocaleString();
   document.getElementById("stat-pages-read").textContent=pagesRead.toLocaleString();
@@ -3155,27 +3197,36 @@ function sortBy(key){
   renderTable();
 }
 // ── Filter + sort panels ────────────────────────────────────────────────────
-function toggleFsPanel(which){
-  var open=document.getElementById('fs-panel-'+which);
-  ['filter','sort'].forEach(function(k){
-    var el=document.getElementById('fs-panel-'+k);
-    if(el && el!==open) el.classList.add('hidden');
-  });
-  if(open) open.classList.toggle('hidden');
+var FS_SORTS=[['title','Title A\u2013Z'],['title-d','Title Z\u2013A'],['author','Author A\u2013Z'],['author-d','Author Z\u2013A'],
+  ['rating-d','Rating, highest'],['rating','Rating, lowest'],['pages-d','Longest'],['pages','Shortest'],
+  ['progress-d','Furthest along'],['recent','Recently read'],['finished','Recently finished'],['time-d','Most time read'],
+  ['series','Series, then order'],['added-d','Recently added'],['added','Oldest added']];
+function openFsSheet(which){
+  closeFsSheet();
+  renderFilterCount();
+  var el=document.getElementById('fs-sheet-'+which); if(el) el.classList.remove('hidden');
 }
+function closeFsSheet(){
+  ['filter','sort'].forEach(function(k){ var el=document.getElementById('fs-sheet-'+k); if(el) el.classList.add('hidden'); });
+}
+// Chips write into hidden inputs, so the filter logic, Clear and the count
+// badge read the same ids they always have.
 document.addEventListener('click',function(e){
-  var el=e.target;
-  while(el && el!==document.body){
-    if(el.classList && (el.classList.contains('fs-wrap'))) return;
-    el=el.parentElement;
-  }
-  ['filter','sort'].forEach(function(k){
-    var pnl=document.getElementById('fs-panel-'+k); if(pnl) pnl.classList.add('hidden');
-  });
+  var c=e.target&&e.target.closest&&e.target.closest('.fs-chip'); if(!c) return;
+  var id=c.getAttribute('data-for')||c.parentNode.getAttribute('data-for');
+  var inp=document.getElementById(id); if(!inp) return;
+  var v=c.getAttribute('data-v');
+  inp.value = (c.classList.contains('fs-fav') && inp.value===v) ? '' : v;   // favourites toggles
+  applyFilters();
 });
+function setFsSort(m){
+  var el=document.getElementById('ff-sort'); if(el) el.value=m;
+  applyFilters();
+  setTimeout(closeFsSheet,140);
+}
 function _fv(id){ var el=document.getElementById(id); return el?el.value:''; }
 function clearFilters(){
-  ['ff-status','ff-fav','ff-genre','ff-author','ff-series','ff-trans','ff-rating','ff-review','ff-len','ff-fmt','ff-opt'].forEach(function(id){
+  ['ff-status','ff-fav','ff-genre','ff-author','ff-series','ff-trans','ff-rating','ff-review','ff-len','ff-fmt'].forEach(function(id){
     var el=document.getElementById(id); if(el) el.value='';
   });
   activeGenreFilter='';
@@ -3206,9 +3257,24 @@ function renderFilterOptions(){
 // Badge the Filter button with how many filters are active.
 function renderFilterCount(){
   var n=0;
-  ['ff-status','ff-fav','ff-genre','ff-author','ff-series','ff-trans','ff-rating','ff-review','ff-len','ff-fmt','ff-opt'].forEach(function(id){ if(_fv(id)) n++; });
-  var el=document.getElementById('fs-count'); if(el) el.textContent=n?' '+n:'';
+  ['ff-status','ff-fav','ff-genre','ff-author','ff-series','ff-trans','ff-rating','ff-review','ff-len','ff-fmt'].forEach(function(id){ if(_fv(id)) n++; });
+  var el=document.getElementById('fs-count'); if(el) el.textContent=n?' \u00b7 '+n:'';
   var btn=document.getElementById('fs-filter-btn'); if(btn) btn.classList.toggle('on',n>0);
+  // Chips show what is set.
+  var chips=document.querySelectorAll('.fs-chip');
+  for(var ci=0;ci<chips.length;ci++){
+    var c=chips[ci], id=c.getAttribute('data-for')||c.parentNode.getAttribute('data-for');
+    c.classList.toggle('on', _fv(id)===c.getAttribute('data-v'));
+  }
+  // Sort list, and the Sort button names the order in use.
+  var mode=_fv('ff-sort')||'title', lab='Title A\u2013Z';
+  var sl=document.getElementById('fs-sortlist');
+  if(sl) sl.innerHTML=FS_SORTS.map(function(o){
+    if(o[0]===mode) lab=o[1];
+    return '<button class="fs-so'+(o[0]===mode?' on':'')+'" onclick="setFsSort(\''+o[0]+'\')">'+o[1]+'<span class="ck">\u2713</span></button>';
+  }).join('');
+  var sb=document.getElementById('fs-sort-btn'); if(sb) sb.textContent='Sort \u00b7 '+lab;
+  var dn=document.getElementById('fs-done-n'); if(dn){ try{ dn.textContent=filteredBooks().length; }catch(e){} }
 }
 // Last timer session (ms) and total time read — used by the sort options.
 function _lastReadAt(b){
@@ -3261,8 +3327,10 @@ function filteredBooks(){
     else if(ft==='__no' && tval) continue;
     else if(ft && ft.indexOf('__')!==0 && tval!==ft) continue;
     var fr=_fv('ff-rating');
+    // "≤N★" means rated N stars or below. Unrated books are not 0 stars —
+    // they only show under Unrated (or Any).
     if(fr==='unrated'){ if(b.myRating) continue; }
-    else if(fr){ if((b.myRating||0) < parseFloat(fr)) continue; }
+    else if(fr){ if(!(b.myRating>0) || b.myRating > parseFloat(fr)) continue; }
     var fv2=_fv('ff-review');
     var hasNote=(b.summary||'').trim() || (b.sessions||[]).some(function(x){return (x.note||'').trim();});
     if(fv2==='yes' && !hasNote) continue;
@@ -3274,9 +3342,6 @@ function filteredBooks(){
     var ffm=_fv('ff-fmt');
     if(ffm==='audio' && !audioVersions(b).length) continue;
     if(ffm==='print' && audioVersions(b).length) continue;
-    var fo=_fv('ff-opt');
-    if(fo==='yes' && !b.optional) continue;
-    if(fo==='no'  && b.optional) continue;
     list.push(b);
   }
   var mode=_fv('ff-sort')||'title';
@@ -3289,8 +3354,13 @@ function filteredBooks(){
       case 'title-d':   return (b.title||'').localeCompare(a.title||'');
       case 'author':    return (a.author||'').localeCompare(b.author||'') || (a.title||'').localeCompare(b.title||'');
       case 'author-d':  return (b.author||'').localeCompare(a.author||'') || (a.title||'').localeCompare(b.title||'');
-      case 'rating-d':  return (b.myRating||0)-(a.myRating||0) || (a.title||'').localeCompare(b.title||'');
-      case 'rating':    return (a.myRating||0)-(b.myRating||0) || (a.title||'').localeCompare(b.title||'');
+      // Unrated is not "zero stars": it goes last whichever way round.
+      case 'rating-d':
+      case 'rating':{
+        var ra=a.myRating||0, rb=b.myRating||0;
+        if(!ra!==!rb) return ra?-1:1;
+        return (mode==='rating'?ra-rb:rb-ra) || (a.title||'').localeCompare(b.title||'');
+      }
       case 'pages-d':   return (b.pages||0)-(a.pages||0);
       case 'pages':     return (a.pages||0)-(b.pages||0);
       case 'progress-d':{
@@ -3383,7 +3453,7 @@ function renderGenreTab(){
     var gb=[];
     for(var i=0;i<books.length;i++){if(books[i].genre===genre)gb.push(Object.assign({},books[i],{idx:i}));}
     if(!gb.length)return;
-    var c=genreColor(genre),rc=gb.filter(function(b){return readSet.has(b.idx);}).length;
+    var c=genreColor(genre),rc=gb.filter(function(b){return hasFinished(b.idx);}).length;
     var pct=Math.round(rc/gb.length*100);
     var tp=gb.reduce(function(s,b){return s+b.pages;},0);
     // Group books on the genre tab by series:
@@ -5457,16 +5527,17 @@ function cancelPagePrompt(){
      dailyMin — minutes per day. How much of that reading actually happens.
 
    Pace alone cannot produce a date, and a daily figure alone cannot price a
-   page count. Audio needs no pace at all: remaining is runtime minus position.
+   page count. Audio needs no page pace, but it does need the listening speed:
+   remaining is runtime minus position, in the book's minutes, divided by the
+   speed this read has been played at.
 
-   The daily figure is measured over the book's CURRENT RUN, not since it was
-   started. Sessions are walked newest-first and the run ends at a gap longer
-   than RUN_GAP_DAYS. So a book put down freezes at what it said (idle days are
-   not in the span), picking it up again pulls the rate toward how it is being
-   read now, and a book abandoned for months rebuilds from the fresh run rather
-   than being dragged down by history. The span is measured to the LAST SESSION,
-   never to today — that is what makes it freeze instead of decaying. */
-var RUN_GAP_DAYS = 14;      // a break longer than this ends the current run
+   The daily figure is measured over the whole CURRENT READ-THROUGH: minutes
+   read, over the days from its first session to its last. (v62 cut it at the
+   last break longer than 14 days, which turned one sitting after a pause into
+   "the rate".) The span ends at the LAST SESSION, never today, so a book put
+   down freezes instead of decaying; one untouched for more than PAUSE_DAYS is
+   shown as paused, with no calendar date. */
+var PAUSE_DAYS = 14;        // untouched longer than this: shown as paused, not as a date
 var PACE_MIN_SESSIONS = 2;  // sessions with real page movement before a book's own pace is trusted
 
 // Sessions belonging to the book's current read-through, oldest first.
@@ -5482,22 +5553,23 @@ function _etaSessions(b){
   }).sort(function(p,q){ return p.startTime-q.startTime; });
 }
 
-// The stretch of reading the book is currently in.
+// The current read-through as a whole. v62 cut it at the last break longer
+// than 14 days, so a single sitting after a pause became "the rate": Brothers
+// Karamazov read one 64-minute session after a 47-day break and was told 12
+// days, when the read so far ran at about 9 minutes a day. The rate is now
+// minutes read over the days from the read's first session to its last,
+// which still freezes while a book is put down (idle days after the last
+// session are not in the span) but no longer forgets everything before it.
 function _etaRun(b){
   var ss=_etaSessions(b);
   if(!ss.length) return {sessions:[], min:0, days:0, lastAt:0, idleDays:0};
-  var gapMs=RUN_GAP_DAYS*86400000, run=[ss[ss.length-1]];
-  for(var i=ss.length-2;i>=0;i--){
-    if(run[0].startTime - ss[i].startTime > gapMs) break;
-    run.unshift(ss[i]);
-  }
   var min=0;
-  run.forEach(function(x){ min += (x.durationSec||0)/60; });
-  var firstDay=_dayStart(run[0].startTime), lastDay=_dayStart(run[run.length-1].startTime);
-  // Inclusive day span: a run inside one day is 1 day, not 0.
+  ss.forEach(function(x){ min += (x.durationSec||0)/60; });
+  var firstDay=_dayStart(ss[0].startTime), lastDay=_dayStart(ss[ss.length-1].startTime);
+  // Inclusive day span: a read inside one day is 1 day, not 0.
   var days=Math.round((lastDay-firstDay)/86400000)+1;
   var idle=Math.max(0, Math.floor((_dayStart(Date.now())-lastDay)/86400000));
-  return {sessions:run, min:min, days:Math.max(1,days), lastAt:run[run.length-1].startTime, idleDays:idle};
+  return {sessions:ss, min:min, days:Math.max(1,days), lastAt:ss[ss.length-1].startTime, idleDays:idle};
 }
 function _dayStart(t){ var d=new Date(t); d.setHours(0,0,0,0); return d.getTime(); }
 
@@ -5562,7 +5634,14 @@ function etaFor(idx){
 
   // Minutes of reading still owed.
   if(audio){
-    out.remainingMin=remainingUnits;             // audio position IS minutes
+    // The position is in the book's own minutes; the time it takes is not.
+    // At 1.25x, 294 minutes of book is about 235 minutes of listening. The
+    // speed is measured from this read's sessions (book minutes moved per
+    // minute listened); with nothing to measure it is taken as 1x.
+    var sp=_etaPaceFrom(run.sessions), speed=1;
+    if(sp && sp.minPerPage>0) speed=Math.min(3.5, Math.max(0.5, 1/sp.minPerPage));
+    out.speed=speed;
+    out.remainingMin=remainingUnits/speed;
     out.paceSource='exact';
   } else {
     var own=_etaPaceFrom(run.sessions);
@@ -5585,6 +5664,9 @@ function etaFor(idx){
   if(run.min>0 && run.days>0){ out.dailyMin=run.min/run.days; out.dailySource='book'; }
   else { out.dailyMin=0; out.dailySource='none'; }
 
+  // A book not touched in over PAUSE_DAYS gets no calendar date: counting
+  // from today would promise a finish he is not reading towards.
+  out.paused = run.sessions.length>0 && run.idleDays>PAUSE_DAYS;
   if(out.dailyMin>0){
     out.daysLeft=Math.max(1, Math.ceil(out.remainingMin/out.dailyMin));
     var f=new Date(); f.setHours(0,0,0,0); f.setDate(f.getDate()+out.daysLeft);
@@ -5661,7 +5743,12 @@ function renderEta(){
   var html='<div class="eta-big">'+esc(unit)+' left</div>'
     +'<div class="eta-sub">'+esc(fmtMins(Math.round(e.remainingMin)))+' of reading</div>';
 
-  if(e.daysLeft){
+  if(e.paused){
+    html+='<div class="eta-line"><span class="eta-k">At this rate</span><span class="eta-v">Paused \u00b7 last read '
+      +e.idleDays+' days ago</span></div>';
+    if(e.daysLeft) html+='<div class="eta-line"><span class="eta-k">Once you pick it up</span><span class="eta-v">'
+      +esc(_etaSpan(e.daysLeft))+'</span></div>';
+  } else if(e.daysLeft){
     html+='<div class="eta-line"><span class="eta-k">At this rate</span><span class="eta-v">'
       +esc(_etaSpan(e.daysLeft))+' \u00b7 '+esc(_etaDate(e.finishAt))+'</span></div>';
   } else {
@@ -5675,14 +5762,16 @@ function renderEta(){
              : e.paceSource==='global' ? 'your average across books'
              : e.paceSource==='book-thin' ? 'this book, very little data'
              : 'exact';
+  if(e.audio && e.speed && Math.abs(e.speed-1)>=0.05)
+    html+='<div class="eta-line"><span class="eta-k">Listening speed</span><span class="eta-v">about '+e.speed.toFixed(2).replace(/0$/,'')+'\u00d7</span></div>';
   if(!e.audio) html+='<div class="eta-line"><span class="eta-k">Pace</span><span class="eta-v">'+esc(paceTxt)+'</span></div>';
   html+='<div class="eta-line"><span class="eta-k">You read</span><span class="eta-v">'
     +esc(e.dailyMin>0?fmtMins(Math.round(e.dailyMin))+'/day':'\u2014')+'</span></div>';
   if(!e.audio) html+='<div class="eta-note">Based on '+esc(srcTxt)+'.</div>';
 
   // A frozen estimate must not read as a live one.
-  if(e.idleDays>=3){
-    html+='<div class="eta-note idle">Not opened for '+e.idleDays+' days \u2014 this is your last run, ending '
+  if(e.idleDays>=3 && !e.paused){
+    html+='<div class="eta-note idle">Not opened for '+e.idleDays+' days \u2014 the rate is frozen at your last session, '
       +esc(_etaDate(e.lastAt))+'.</div>';
   }
   // The date input is NOT rebuilt here. renderEta runs on every date change,
@@ -7127,7 +7216,7 @@ function loadHearth(){
 // The build the PAGE is running, compared against the build the SERVICE WORKER
 // is serving. When they disagree the phone is running a file nobody intended,
 // which is invisible without this and impossible to debug.
-var BABEL_VERSION='babel-v62';
+var BABEL_VERSION='babel-v63';
 // A save that does not reach the disk is the one failure that looks exactly
 // like success until the next reload, so it gets said out loud immediately.
 window.babelStorageFailed=function(msg){
@@ -7291,7 +7380,7 @@ function hearthStats(){
     // How much audiobook he has got through, in the books' own running time —
     // a separate question from the hours he spent doing it.
     abk += _audioMinsFrom(b.run, b.rt, b.ts, b.isRead);
-    fin  += Math.max(b.rt.filter(function(x){return x.end;}).length, b.isRead?1:0);
+    fin  += finishesFor({sessions:b.rt}, b.isRead);
     rate += Math.max(b.rt.filter(function(x){return x.rating>0;}).length, b.myRating>0?1:0);
     rev  += b.rt.filter(function(x){return (x.note||'').trim();}).length;
   });
@@ -7450,7 +7539,7 @@ function diceMode(m){
 function rollDice(){
   var pool=[];
   for(var i=0;i<books.length;i++){
-    var isR=readSet.has(i);
+    var isR=hasFinished(i);
     if(_diceMode==='unread'&&isR) continue;
     if(_diceMode==='read'&&!isR) continue;
     pool.push(i);
