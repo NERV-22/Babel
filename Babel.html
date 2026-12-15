@@ -1588,7 +1588,7 @@ html.m-on .modal-overlay.m-closing>.modal{animation:mModalOut .2s var(--m-in) fo
 html.m-on .sheet-overlay.m-open .m-row{animation:mRise .5s var(--m-out) backwards;animation-delay:calc(120ms + var(--mi,0) * 35ms)}
 
 /* Bars grow from the left whenever their screen comes in. */
-html.m-on .screen.m-enter :is(.progress-fill,.gc-fill,.h-fill){transform-origin:left;animation:mGrowX .9s var(--m-out) backwards;animation-delay:calc(200ms + var(--mi,0) * 45ms)}
+html.m-on .screen.m-enter :is(.progress-fill,.gc-fill,.h-fill){transform-origin:left;animation:mGrowX .9s var(--m-out) backwards;animation-delay:calc(200ms + var(--mi,0) * 45ms + var(--mj,0) * 55ms)}
 
 /* Tab bar: a pill slides to the chosen tab and its icon pops. */
 .tabbar{isolation:isolate}
@@ -1614,6 +1614,21 @@ html.m-on .toast.visible{transform:translateX(-50%)}
 .m-glow{position:fixed;left:-30vmax;top:-30vmax;width:90vmax;height:90vmax;border-radius:50%;pointer-events:none;z-index:-1;
   background:radial-gradient(closest-side,var(--accent),transparent);opacity:0;transition:opacity 1.2s}
 html.m-on .m-glow{opacity:.07;animation:mDrift 38s ease-in-out infinite}
+
+/* Cards pop in one after another inside an arriving screen. */
+@keyframes mPopIn{from{opacity:0;transform:scale(.9) translateY(6px)}to{opacity:1;transform:none}}
+html.m-on .screen.m-enter :is(.sh-card,.h-card,.h-row,.stat-mini,.rc-e-m){animation:mPopIn .6s var(--m-soft) backwards;animation-delay:calc(var(--mi,0) * 45ms + var(--mj,0) * 55ms)}
+/* Stars pop in a ripple when you rate. */
+@keyframes mStarPop{0%{transform:scale(.55) rotate(-18deg)}60%{transform:scale(1.3)}100%{transform:none}}
+html.m-on .m-starpop{animation:mStarPop .55s var(--m-spring) backwards;animation-delay:calc(var(--mi,0) * 55ms)}
+/* A light sweeps across the Recap card and the points card now and then. */
+@keyframes mSheen{0%,80%{transform:translateX(-120%) skewX(-18deg)}100%{transform:translateX(320%) skewX(-18deg)}}
+html.m-on :is(.rc-e-main,.h-cards .h-card:first-child){position:relative;overflow:hidden}
+html.m-on :is(.rc-e-main,.h-cards .h-card:first-child)::after{content:"";position:absolute;top:0;bottom:0;left:0;width:35%;pointer-events:none;
+  background:linear-gradient(90deg,transparent,var(--accent-shadow),transparent);animation:mSheen 9s ease-in-out infinite;animation-delay:1.2s}
+/* The timer's start button breathes while it waits. */
+@keyframes mBreatheGlow{0%,100%{box-shadow:0 0 0 0 var(--accent-shadow)}50%{box-shadow:0 0 22px 2px var(--accent-shadow)}}
+html.m-on .tmr-primary:not(.disabled){animation:mBreatheGlow 3.4s ease-in-out infinite}
 
 /* The cover that flies from a library card into the book page. */
 .m-flyer{position:fixed;z-index:3000;pointer-events:none;margin:0;transform-origin:0 0;border-radius:6px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.45)}
@@ -9800,7 +9815,25 @@ function _rcCountUp(root){
     void el.offsetWidth;                           // restart the animation
     el.classList.add('m-enter');
     clearTimeout(el._mT); el._mT=setTimeout(function(){ el.classList.remove('m-enter'); },1400);
+    var cards=el.querySelectorAll('.sh-card,.h-card,.h-row,.stat-mini,.rc-e-m');
+    for(var j=0;j<cards.length;j++){ var sib=0,c=cards[j]; while((c=c.previousElementSibling)) sib++; cards[j].style.setProperty('--mj', Math.min(sib,10)); }
     countUp(el);
+  }
+
+  // ── Stars ripple in when a rating is set ──
+  var _smr=window.setMyRating;
+  if(typeof _smr==='function'){
+    window.setMyRating=function(idx,val){
+      var r=_smr.apply(this, arguments);
+      if(on()) try{
+        var wraps=document.querySelectorAll('.bk-card[data-bidx="'+idx+'"] .my-star-wrap svg, #bp-sheet:not(.hidden) .my-star-wrap svg');
+        Array.prototype.forEach.call(wraps,function(sv,k){
+          var i=k%5; sv.classList.remove('m-starpop'); void sv.getBoundingClientRect(); sv.style.setProperty('--mi',i); sv.classList.add('m-starpop');
+          setTimeout(function(){ sv.classList.remove('m-starpop'); },1000);
+        });
+      }catch(e){}
+      return r;
+    };
   }
   var _prev=null;
   var _switch=window.switchScreen;
