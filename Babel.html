@@ -7535,21 +7535,13 @@ function mkTiers(min,max,n,step){
   out[n-1]=max; return out;
 }
 // v67: the geometric ladders opened gaps of months (16h to 21h of listening,
-// 1,400 to 1,830 hours of reading). fillTiers keeps every original rung and
-// adds round-numbered rungs between them so no gap is wider than about a
-// month at his pace (`unit`) or 10% of where he is, whichever is larger.
-function _step125(x){ if(x<=1) return 1; var p=Math.pow(10,Math.floor(Math.log10(x))), m=x/p; return (m<2?1:m<5?2:5)*p; }
-function fillTiers(old,unit,pct){
-  var out=[old[0]];
-  for(var i=1;i<old.length;i++){
-    var a=old[i-1], b=old[i], cap=Math.max(unit,a*pct);
-    var k=Math.ceil((b-a)/cap-1e-9), s=_step125(cap/2);
-    for(var j=1;j<k;j++){
-      var v=Math.round((a+(b-a)*j/k)/s)*s;
-      if(v-out[out.length-1]>=s && b-v>=s) out.push(v);
-    }
-    out.push(b);
-  }
+// 1,400 to 1,830 hours of reading). The ladders are now LINEAR: a few starter
+// rungs, then the same step all the way up, so the next tier is always the
+// same distance away. Each ends at a cap; when he reaches one, raise `cap`
+// (value keys mean extending a ladder never disturbs what is earned).
+function linTiers(starter,step,cap){
+  var out=starter.slice();
+  for(var v=step; v<=cap; v+=step) if(!out.length || v>out[out.length-1]) out.push(v);
   return out;
 }
 // The ladders as they were up to v66. Earned tiers used to be stored by their
@@ -7562,17 +7554,18 @@ var HEARTH_TIERS_V1={
   long:[30,45,60,90,120,180,240,300]
 };
 var HEARTH_TRACKS=[
-  {k:'time',  name:'Reading time',    suf:'h', tiers:fillTiers(HEARTH_TIERS_V1.time,10,0.1)},
-  {k:'pages', name:'Pages read',      suf:'',  tiers:fillTiers(HEARTH_TIERS_V1.pages,250,0.1)},
-  {k:'fin',   name:'Books finished',  suf:'',  tiers:fillTiers(HEARTH_TIERS_V1.fin,1,0.1)},
-  {k:'add',   name:'Books added',     suf:'',  tiers:fillTiers(HEARTH_TIERS_V1.add,2,0.1)},
-  {k:'sess',  name:'Sessions logged', suf:'',  tiers:fillTiers(HEARTH_TIERS_V1.sess,20,0.1)},
-  {k:'rate',  name:'Ratings given',   suf:'',  tiers:fillTiers(HEARTH_TIERS_V1.rate,2,0.1)},
-  {k:'rev',   name:'Reviews written', suf:'',  tiers:fillTiers(HEARTH_TIERS_V1.rev,2,0.1)},
-  {k:'listen',name:'Time spent listening', suf:'h', tiers:fillTiers(HEARTH_TIERS_V1.listen,2,0.1)},
-  {k:'abook', name:'Audiobook progress',    suf:'h', tiers:fillTiers(HEARTH_TIERS_V1.abook,2,0.1)},
-  {k:'streak',name:'Days read',       suf:'d', tiers:fillTiers(HEARTH_TIERS_V1.streak,20,0.1)},
-  {k:'long',  name:'Longest session', suf:'m', tiers:HEARTH_TIERS_V1.long}
+  {k:'time',  name:'Reading time',    suf:'h', tiers:linTiers([1,5],10,1000)},
+  {k:'pages', name:'Pages read',      suf:'',  tiers:linTiers([100],250,25000)},
+  {k:'fin',   name:'Books finished',  suf:'',  tiers:linTiers([],1,150)},
+  {k:'add',   name:'Books added',     suf:'',  tiers:linTiers([1],5,500)},
+  {k:'sess',  name:'Sessions logged', suf:'',  tiers:linTiers([5,10],25,2500)},
+  {k:'rate',  name:'Ratings given',   suf:'',  tiers:linTiers([],2,200)},
+  {k:'rev',   name:'Reviews written', suf:'',  tiers:linTiers([1],2,200)},
+  {k:'listen',name:'Time spent listening', suf:'h', tiers:linTiers([1,2],5,500)},
+  {k:'abook', name:'Audiobook progress',    suf:'h', tiers:linTiers([1,2],5,500)},
+  // Starter rungs 3/5/7 stay: the reader titles at 3 and 7 days sit on them.
+  {k:'streak',name:'Days read',       suf:'d', tiers:linTiers([3,5,7],10,1000)},
+  {k:'long',  name:'Longest session', suf:'m', tiers:linTiers([],15,300)}
 ];
 // An earned tier is stored by its VALUE ("time@125"), so adding rungs later
 // can never shift what an old key means.
@@ -7590,6 +7583,11 @@ function hearthMigrateTiers(){
     var v=(HEARTH_TIERS_V1[m[1]]||[])[+m[2]];
     if(v!=null && !(top[m[1]]>=v)) top[m[1]]=v;
   }
+  // Points must never drop across the change: remember what the old keys
+  // were worth (5 x old position) as a floor.
+  var oldPts=0;
+  for(var ok in u){ var mm=u[ok]&&/^([a-z]+):(\d+)$/.exec(ok); if(mm && HEARTH_TIERS_V1[mm[1]]) oldPts+=5*(+mm[2]+1); }
+  if(oldPts>(babelHearth.ptsFloor||0)){ babelHearth.ptsFloor=oldPts; changed=true; }
   HEARTH_TRACKS.forEach(function(t){
     if(top[t.k]==null) return;
     t.tiers.forEach(function(v,i){
@@ -7699,7 +7697,8 @@ function achPoints(key){
 function hearthPoints(){
   var n=0;
   for(var k in (babelHearth.unlocked||{})) if(babelHearth.unlocked[k]) n+=achPoints(k);
-  return n;
+  var oneOff=0; ['owl','bird'].forEach(function(o){ if(babelHearth.unlocked[o]) oneOff+=ACH_ONEOFF_PTS; });
+  return Math.max(n, (babelHearth.ptsFloor||0)+oneOff);
 }
 function hearthAchCount(){
   var got=0, all=2;   // the two one-off badges
