@@ -1547,6 +1547,93 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 .rc-pr-r{color:var(--star);font-size:12px;letter-spacing:1px;flex:none}
 @media (prefers-reduced-motion:reduce){.rc-in,.rc-pop,.rc-mb,.rc-hours div{animation-duration:.01ms!important}.rc-blob{transition:none}}
 </style>
+<style id="motion-css">
+/* ── Motion layer (v66) ─────────────────────────────────────────────────────
+   App-wide movement in the same language as the Recap: things rise into place,
+   sheets spring up, numbers count, bars grow. All of it is decoration and is
+   switched off by html.m-off (Settings → Animations) or the system's
+   reduced-motion setting. Nothing here changes what any screen shows. */
+:root{
+  --m-spring:linear(0,0.034,0.121,0.241,0.377,0.516,0.648,0.767,0.868,0.951,1.013,1.058,1.087,1.102,1.107,1.103,1.094,1.081,1.067,1.052,1.038,1.025,1.014,1.005,0.999,0.994,0.991,0.989,0.989,0.989,0.99,0.991,0.993,0.994,0.996,0.997,1);
+  --m-soft:linear(0,0.018,0.064,0.13,0.207,0.29,0.375,0.457,0.536,0.609,0.675,0.734,0.786,0.831,0.87,0.902,0.929,0.951,0.968,0.982,0.993,1.001,1.007,1.011,1.013,1.015,1.015,1.015,1.014,1.013,1.012,1.011,1.01,1.009,1.007,1.006,1);
+  --m-out:cubic-bezier(.2,.7,.2,1);
+  --m-in:cubic-bezier(.4,0,1,1);
+}
+@keyframes mRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes mFade{from{opacity:0}to{opacity:1}}
+@keyframes mFadeOut{from{opacity:1}to{opacity:0}}
+@keyframes mSheetUp{from{transform:translateY(105%)}to{transform:none}}
+@keyframes mSheetDown{from{transform:none}to{transform:translateY(105%)}}
+@keyframes mSheetRise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+@keyframes mModalIn{from{opacity:0;transform:scale(.93) translateY(10px)}to{opacity:1;transform:none}}
+@keyframes mModalOut{from{opacity:1;transform:none}to{opacity:0;transform:scale(.96) translateY(6px)}}
+@keyframes mGrowX{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes mTabPop{0%{transform:scale(.8) translateY(2px)}100%{transform:none}}
+@keyframes mDrift{0%{transform:translate(-12%,-8%) scale(1)}50%{transform:translate(18%,6%) scale(1.15)}100%{transform:translate(-12%,-8%) scale(1)}}
+
+/* Screens: the new screen rises in, its sections one after another. */
+html.m-on .screen.m-enter>*{animation:mRise .52s var(--m-out) backwards;animation-delay:calc(var(--mi,0) * 45ms)}
+
+/* Sheets spring up from the bottom and slide away when closed. The shadow
+   below the sheet covers the gap while the spring overshoots. */
+html.m-on .sheet-overlay.m-open{animation:mFade .26s ease-out}
+html.m-on .sheet-overlay.m-open>.sheet{animation:mSheetUp .62s var(--m-soft) backwards;box-shadow:0 60px 0 var(--surface)}
+html.m-on .sheet-overlay.m-open.m-fly>.sheet{animation:mSheetRise .5s var(--m-out) backwards}
+html.m-on .sheet-overlay.hidden.m-closing,html.m-on .modal-overlay.hidden.m-closing{display:flex!important;pointer-events:none;animation:mFadeOut .24s ease-in forwards}
+html.m-on .sheet-overlay.m-closing>.sheet{animation:mSheetDown .26s var(--m-in) forwards}
+html.m-on .modal-overlay.m-open{animation:mFade .22s ease-out}
+html.m-on .modal-overlay.m-open>.modal{animation:mModalIn .5s var(--m-soft) backwards}
+html.m-on .modal-overlay.m-closing>.modal{animation:mModalOut .2s var(--m-in) forwards}
+/* Rows inside a freshly opened sheet follow it in. */
+html.m-on .sheet-overlay.m-open .m-row{animation:mRise .5s var(--m-out) backwards;animation-delay:calc(120ms + var(--mi,0) * 35ms)}
+
+/* Bars grow from the left whenever their screen comes in. */
+html.m-on .screen.m-enter :is(.progress-fill,.gc-fill,.h-fill){transform-origin:left;animation:mGrowX .9s var(--m-out) backwards;animation-delay:calc(200ms + var(--mi,0) * 45ms + var(--mj,0) * 55ms)}
+
+/* Tab bar: a pill slides to the chosen tab and its icon pops. */
+.tabbar{isolation:isolate}
+.m-pill{position:absolute;top:6px;height:34px;left:0;border-radius:999px;background:var(--accent);opacity:0;z-index:-1;pointer-events:none}
+html.m-on .m-pill{opacity:.14;transition:transform .55s var(--m-spring),width .55s var(--m-spring)}
+html.m-on .tabbar .tab.active svg{animation:mTabPop .55s var(--m-spring)}
+
+/* Presses give a little. */
+html.m-on :is(.modal-save,.modal-cancel,.set-row,.backup-btn,.rc-e-main,.rc-e-m,.fab,.h-card,.tmr-start,.chip,.list-chip,.tab-btn){transition:transform .35s var(--m-spring)}
+html.m-on :is(.modal-save,.modal-cancel,.set-row,.backup-btn,.rc-e-main,.rc-e-m,.h-card,.tab-btn):active{transform:scale(.965);transition-duration:.08s}
+html.m-on .fab:active{transform:scale(.9);transition-duration:.08s}
+
+/* Toasts spring up instead of just appearing. */
+html.m-on .toast{transform:translateX(-50%) translateY(18px) scale(.96);transition:opacity .25s,transform .5s var(--m-spring)}
+html.m-on .toast.visible{transform:translateX(-50%)}
+
+/* Books in the library drift up as they scroll into view. */
+@supports (animation-timeline:view()){
+  html.m-on #screen-library :not(.stagger)>.bk-card:not(.read-burst){animation:mRise linear both;animation-timeline:view();animation-range:entry 0% entry 40%}
+}
+
+/* A slow accent glow behind everything, like the Recap's backdrop. */
+.m-glow{position:fixed;left:-30vmax;top:-30vmax;width:90vmax;height:90vmax;border-radius:50%;pointer-events:none;z-index:-1;
+  background:radial-gradient(closest-side,var(--accent),transparent);opacity:0;transition:opacity 1.2s}
+html.m-on .m-glow{opacity:.07;animation:mDrift 38s ease-in-out infinite}
+
+/* Cards pop in one after another inside an arriving screen. */
+@keyframes mPopIn{from{opacity:0;transform:scale(.9) translateY(6px)}to{opacity:1;transform:none}}
+html.m-on .screen.m-enter :is(.sh-card,.h-card,.h-row,.stat-mini,.rc-e-m){animation:mPopIn .6s var(--m-soft) backwards;animation-delay:calc(var(--mi,0) * 45ms + var(--mj,0) * 55ms)}
+/* Stars pop in a ripple when you rate. */
+@keyframes mStarPop{0%{transform:scale(.55) rotate(-18deg)}60%{transform:scale(1.3)}100%{transform:none}}
+html.m-on .m-starpop{animation:mStarPop .55s var(--m-spring) backwards;animation-delay:calc(var(--mi,0) * 55ms)}
+/* A light sweeps across the Recap card and the points card now and then. */
+@keyframes mSheen{0%,80%{transform:translateX(-120%) skewX(-18deg)}100%{transform:translateX(320%) skewX(-18deg)}}
+html.m-on :is(.rc-e-main,.h-cards .h-card:first-child){position:relative;overflow:hidden}
+html.m-on :is(.rc-e-main,.h-cards .h-card:first-child)::after{content:"";position:absolute;top:0;bottom:0;left:0;width:35%;pointer-events:none;
+  background:linear-gradient(90deg,transparent,var(--accent-shadow),transparent);animation:mSheen 9s ease-in-out infinite;animation-delay:1.2s}
+/* The timer's start button breathes while it waits. */
+@keyframes mBreatheGlow{0%,100%{box-shadow:0 0 0 0 var(--accent-shadow)}50%{box-shadow:0 0 22px 2px var(--accent-shadow)}}
+html.m-on .tmr-primary:not(.disabled){animation:mBreatheGlow 3.4s ease-in-out infinite}
+
+/* The cover that flies from a library card into the book page. */
+.m-flyer{position:fixed;z-index:3000;pointer-events:none;margin:0;transform-origin:0 0;border-radius:6px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+
+</style>
 </head>
 <body>
 
@@ -1626,6 +1713,9 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
           <button class="set-row" onclick="toggleThemePanel()">
             <span class="set-n"><b>Theme &amp; colours</b><em>Each list keeps its own palette</em></span>
             <span class="set-chev">&rsaquo;</span></button>
+          <button class="set-row" onclick="babelSetMotion(!babelMotionWanted())">
+            <span class="set-n"><b>Animations</b><em>Screens, sheets and numbers move into place</em></span>
+            <span class="set-chev" id="set-motion" style="font-size:.8em;opacity:.75">On</span></button>
         </div>
         <div class="set-group">
           <div class="set-group-h">Account</div>
@@ -7348,7 +7438,7 @@ function loadHearth(){
 // The build the PAGE is running, compared against the build the SERVICE WORKER
 // is serving. When they disagree the phone is running a file nobody intended,
 // which is invisible without this and impossible to debug.
-var BABEL_VERSION='babel-v65';
+var BABEL_VERSION='babel-v66';
 // A save that does not reach the disk is the one failure that looks exactly
 // like success until the next reload, so it gets said out loud immediately.
 window.babelStorageFailed=function(msg){
@@ -9699,6 +9789,168 @@ function _rcCountUp(root){
     else if(e.key==='ArrowRight'){ _rc.left=0; rcGo(_rc.i+1); }
     else if(e.key==='ArrowLeft'){ _rc.left=0; rcGo(_rc.i-1); }
   });
+})();
+</script>
+<script id="motion-js">
+// ── Motion layer (v66) ───────────────────────────────────────────────────────
+// Watches for screens and sheets appearing and adds the movement; it never
+// decides what is shown. Every app function it wraps is called first and
+// unchanged, so turning motion off (Settings → Animations) leaves the app
+// exactly as it was.
+(function(){
+  var root=document.documentElement, KEY='babel_motion';
+  function reduced(){ try{ return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){ return false; } }
+  function wanted(){ var v=null; try{ v=localStorage.getItem(KEY); }catch(e){} return v!=='off'; }
+  function on(){ return root.classList.contains('m-on'); }
+  function apply(){ root.classList.toggle('m-on', wanted() && !reduced()); root.classList.toggle('m-off', !wanted()); syncToggle(); placePill(false); }
+  window.babelMotionOn=on; window.babelMotionWanted=wanted;
+  window.babelSetMotion=function(v){ try{ localStorage.setItem(KEY, v?'on':'off'); }catch(e){} apply(); };
+  function syncToggle(){ var t=document.getElementById('set-motion'); if(t) t.textContent=wanted()?'On':'Off'; }
+
+  // ── Screens ──
+  function enter(el){
+    if(!el || !on()) return;
+    el.classList.remove('m-enter');
+    var kids=el.children; for(var i=0;i<kids.length;i++) kids[i].style.setProperty('--mi', Math.min(i,8));
+    void el.offsetWidth;                           // restart the animation
+    el.classList.add('m-enter');
+    clearTimeout(el._mT); el._mT=setTimeout(function(){ el.classList.remove('m-enter'); },1400);
+    var cards=el.querySelectorAll('.sh-card,.h-card,.h-row,.stat-mini,.rc-e-m');
+    for(var j=0;j<cards.length;j++){ var sib=0,c=cards[j]; while((c=c.previousElementSibling)) sib++; cards[j].style.setProperty('--mj', Math.min(sib,10)); }
+    countUp(el);
+  }
+
+  // ── Stars ripple in when a rating is set ──
+  var _smr=window.setMyRating;
+  if(typeof _smr==='function'){
+    window.setMyRating=function(idx,val){
+      var r=_smr.apply(this, arguments);
+      if(on()) try{
+        var wraps=document.querySelectorAll('.bk-card[data-bidx="'+idx+'"] .my-star-wrap svg, #bp-sheet:not(.hidden) .my-star-wrap svg');
+        Array.prototype.forEach.call(wraps,function(sv,k){
+          var i=k%5; sv.classList.remove('m-starpop'); void sv.getBoundingClientRect(); sv.style.setProperty('--mi',i); sv.classList.add('m-starpop');
+          setTimeout(function(){ sv.classList.remove('m-starpop'); },1000);
+        });
+      }catch(e){}
+      return r;
+    };
+  }
+  var _prev=null;
+  var _switch=window.switchScreen;
+  if(typeof _switch==='function'){
+    window.switchScreen=function(name){
+      var r=_switch.apply(this, arguments);
+      if(name!==_prev) enter(document.getElementById('screen-'+name));
+      _prev=name; placePill(true);
+      return r;
+    };
+  }
+
+  // ── Numbers count up to their value ──
+  function countUp(scope){
+    if(!on()) return;
+    var els=scope.querySelectorAll('.sh-n,.h-card-n,.rd-streak-num');
+    Array.prototype.forEach.call(els,function(el){
+      var tn=null; for(var i=0;i<el.childNodes.length;i++){ if(el.childNodes[i].nodeType===3 && el.childNodes[i].nodeValue.trim()){ tn=el.childNodes[i]; break; } }
+      if(!tn) return;
+      var txt=tn.nodeValue, m=/^(\s*)([\d,]+)(\s*)$/.exec(txt); if(!m) return;   // plain whole numbers only
+      var target=parseInt(m[2].replace(/,/g,''),10); if(!(target>0)) return;
+      var comma=m[2].indexOf(',')>=0 || target>=1000, t0=null, dur=Math.min(1300, 650+target*2), last=txt;
+      function fmt(n){ return m[1]+(comma?n.toLocaleString('en-US'):String(n))+m[3]; }
+      function step(ts){
+        if(tn.nodeValue!==last) return;            // the app redrew it: theirs wins
+        if(t0===null) t0=ts;
+        var p=Math.min(1,(ts-t0)/dur), e=1-Math.pow(1-p,3);
+        last=(p>=1)?txt:fmt(Math.round(target*e)); tn.nodeValue=last;
+        if(p<1) requestAnimationFrame(step);
+      }
+      last=fmt(0); tn.nodeValue=last; requestAnimationFrame(step);
+    });
+  }
+
+  // ── Sheets and dialogs ──
+  function watch(ov){
+    if(ov._mWatched) return; ov._mWatched=true;
+    var wasHidden=ov.classList.contains('hidden');
+    new MutationObserver(function(){
+      var hid=ov.classList.contains('hidden');
+      if(hid===wasHidden) return; wasHidden=hid;
+      clearTimeout(ov._mT);
+      if(!on()){ ov.classList.remove('m-open','m-closing','m-fly'); return; }
+      if(!hid){
+        ov.classList.remove('m-closing');
+        ov.classList.add('m-open');
+        var rows=ov.querySelectorAll('.sheet > *:not(.sheet-grab)');
+        for(var i=0;i<rows.length && i<10;i++){ rows[i].classList.add('m-row'); rows[i].style.setProperty('--mi',i); }
+        ov._mT=setTimeout(function(){ ov.classList.remove('m-open','m-fly'); },900);
+      } else {
+        ov.classList.remove('m-open','m-fly');
+        // Dragged off already (the book page's swipe-down): don't slide it twice.
+        var sh=ov.querySelector('.sheet'); if(sh && sh.style.transform) return;
+        ov.classList.add('m-closing');
+        ov._mT=setTimeout(function(){ ov.classList.remove('m-closing'); },280);
+      }
+    }).observe(ov,{attributes:true,attributeFilter:['class']});
+  }
+  function watchAll(){ Array.prototype.forEach.call(document.querySelectorAll('.sheet-overlay,.modal-overlay'),watch); }
+  // Sheets built later by script get picked up too.
+  new MutationObserver(function(ms){
+    for(var i=0;i<ms.length;i++) for(var j=0;j<ms[i].addedNodes.length;j++){
+      var n=ms[i].addedNodes[j]; if(n.nodeType!==1) continue;
+      if(n.matches && n.matches('.sheet-overlay,.modal-overlay')){ watch(n); if(!n.classList.contains('hidden') && on()){ n.classList.add('m-open'); setTimeout(function(x){ return function(){ x.classList.remove('m-open'); }; }(n),900); } }
+    }
+  }).observe(document.body,{childList:true});
+
+  // ── The cover flies from the library card into the book page ──
+  var _obp=window.openBookPage;
+  if(typeof _obp==='function'){
+    window.openBookPage=function(idx){
+      var src=null;
+      if(on()){ var card=document.querySelector('#screen-library:not(.hidden) .bk-card[data-bidx="'+idx+'"] .bk-cover'); if(card){ var rc=card.getBoundingClientRect(); if(rc.width && rc.bottom>0 && rc.top<innerHeight) src={el:card,r:rc}; } }
+      var r=_obp.apply(this, arguments);
+      if(src) fly(src);
+      return r;
+    };
+  }
+  function fly(src){
+    var ov=document.getElementById('bp-sheet'), dst=document.getElementById('bp-coverwrap');
+    if(!ov || !dst || ov.classList.contains('hidden')) return;
+    var d=dst.getBoundingClientRect(); if(!d.width) return;
+    ov.classList.add('m-fly');
+    var fl=src.el.cloneNode(true); fl.classList.add('m-flyer');
+    fl.style.left=src.r.left+'px'; fl.style.top=src.r.top+'px'; fl.style.width=src.r.width+'px'; fl.style.height=src.r.height+'px';
+    document.body.appendChild(fl);
+    dst.style.visibility='hidden';
+    var sx=d.width/src.r.width, sy=d.height/src.r.height;
+    var a=fl.animate([
+      {transform:'none'},
+      {transform:'translate('+(d.left-src.r.left)+'px,'+(d.top-src.r.top)+'px) scale('+sx+','+sy+')'}
+    ],{duration:560,easing:getComputedStyle(root).getPropertyValue('--m-soft').trim()||'ease-out',fill:'forwards'});
+    function done(){ dst.style.visibility=''; if(fl.parentNode) fl.parentNode.removeChild(fl); }
+    a.onfinish=done; setTimeout(done,900);
+  }
+
+  // ── Tab bar pill ──
+  var pill=null;
+  function placePill(animate){
+    var bar=document.querySelector('.tabbar'); if(!bar) return;
+    if(!pill){ pill=document.createElement('div'); pill.className='m-pill'; bar.appendChild(pill); }
+    var t=bar.querySelector('.tab.active');
+    if(!t){ pill.style.visibility='hidden'; return; }
+    pill.style.visibility='';
+    var w=Math.min(64,t.offsetWidth-8), x=t.offsetLeft+(t.offsetWidth-w)/2;
+    if(!animate){ pill.style.transition='none'; }
+    pill.style.width=w+'px'; pill.style.transform='translateX('+x+'px)';
+    if(!animate){ void pill.offsetWidth; pill.style.transition=''; }
+  }
+  window.addEventListener('resize',function(){ placePill(false); });
+
+  // ── Backdrop glow ──
+  var glow=document.createElement('div'); glow.className='m-glow'; document.body.insertBefore(glow, document.body.firstChild);
+
+  try{ window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',apply); }catch(e){}
+  watchAll(); apply();
+  var first=document.querySelector('.screen:not(.hidden)'); if(first){ _prev=(first.id||'').replace('screen-',''); }
 })();
 </script>
 </body>
