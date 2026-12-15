@@ -7438,7 +7438,7 @@ function loadHearth(){
 // The build the PAGE is running, compared against the build the SERVICE WORKER
 // is serving. When they disagree the phone is running a file nobody intended,
 // which is invisible without this and impossible to debug.
-var BABEL_VERSION='babel-v66';
+var BABEL_VERSION='babel-v67';
 // A save that does not reach the disk is the one failure that looks exactly
 // like success until the next reload, so it gets said out loud immediately.
 window.babelStorageFailed=function(msg){
@@ -7534,19 +7534,69 @@ function mkTiers(min,max,n,step){
   }
   out[n-1]=max; return out;
 }
+// v67: the geometric ladders opened gaps of months (16h to 21h of listening,
+// 1,400 to 1,830 hours of reading). The ladders are now LINEAR: a few starter
+// rungs, then the same step all the way up, so the next tier is always the
+// same distance away. Each ends at a cap; when he reaches one, raise `cap`
+// (value keys mean extending a ladder never disturbs what is earned).
+function linTiers(starter,step,cap){
+  var out=starter.slice();
+  for(var v=step; v<=cap; v+=step) if(!out.length || v>out[out.length-1]) out.push(v);
+  return out;
+}
+// The ladders as they were up to v66. Earned tiers used to be stored by their
+// position here ("time:12"), so this table is what translates them. Never edit it.
+var HEARTH_TIERS_V1={
+  time:mkTiers(1,7000,34), pages:mkTiers(100,350000,34,10), fin:mkTiers(1,1000,30),
+  add:mkTiers(1,1500,26), sess:mkTiers(5,5000,26), rate:mkTiers(5,1000,22),
+  rev:mkTiers(1,500,20), listen:mkTiers(1,3000,30), abook:mkTiers(1,3000,30),
+  streak:[3,5,7,10,14,21,30,45,60,90,120,160,210,270,340,420,510,610,730,900,1100,1400,1800,2400,3650],
+  long:[30,45,60,90,120,180,240,300]
+};
 var HEARTH_TRACKS=[
-  {k:'time',  name:'Reading time',    suf:'h', tiers:mkTiers(1,7000,34)},
-  {k:'pages', name:'Pages read',      suf:'',  tiers:mkTiers(100,350000,34,10)},
-  {k:'fin',   name:'Books finished',  suf:'',  tiers:mkTiers(1,1000,30)},
-  {k:'add',   name:'Books added',     suf:'',  tiers:mkTiers(1,1500,26)},
-  {k:'sess',  name:'Sessions logged', suf:'',  tiers:mkTiers(5,5000,26)},
-  {k:'rate',  name:'Ratings given',   suf:'',  tiers:mkTiers(5,1000,22)},
-  {k:'rev',   name:'Reviews written', suf:'',  tiers:mkTiers(1,500,20)},
-  {k:'listen',name:'Time spent listening', suf:'h', tiers:mkTiers(1,3000,30)},
-  {k:'abook', name:'Audiobook progress',    suf:'h', tiers:mkTiers(1,3000,30)},
-  {k:'streak',name:'Days read',       suf:'d', tiers:[3,5,7,10,14,21,30,45,60,90,120,160,210,270,340,420,510,610,730,900,1100,1400,1800,2400,3650]},
-  {k:'long',  name:'Longest session', suf:'m', tiers:[30,45,60,90,120,180,240,300]}
+  {k:'time',  name:'Reading time',    suf:'h', tiers:linTiers([1,5],10,1000)},
+  {k:'pages', name:'Pages read',      suf:'',  tiers:linTiers([100],250,25000)},
+  {k:'fin',   name:'Books finished',  suf:'',  tiers:linTiers([],1,150)},
+  {k:'add',   name:'Books added',     suf:'',  tiers:linTiers([1],5,500)},
+  {k:'sess',  name:'Sessions logged', suf:'',  tiers:linTiers([5,10],25,2500)},
+  {k:'rate',  name:'Ratings given',   suf:'',  tiers:linTiers([],2,200)},
+  {k:'rev',   name:'Reviews written', suf:'',  tiers:linTiers([1],2,200)},
+  {k:'listen',name:'Time spent listening', suf:'h', tiers:linTiers([1,2],5,500)},
+  {k:'abook', name:'Audiobook progress',    suf:'h', tiers:linTiers([1,2],5,500)},
+  // Starter rungs 3/5/7 stay: the reader titles at 3 and 7 days sit on them.
+  {k:'streak',name:'Days read',       suf:'d', tiers:linTiers([3,5,7],10,1000)},
+  {k:'long',  name:'Longest session', suf:'m', tiers:linTiers([],15,300)}
 ];
+// An earned tier is stored by its VALUE ("time@125"), so adding rungs later
+// can never shift what an old key means.
+function tierKey(t,i){ return t.k+'@'+t.tiers[i]; }
+// Translates v66-and-earlier keys ("time:12") into value keys. Everything at
+// or below the highest rung he had earned on a track counts as earned, so the
+// new in-between rungs below it arrive already unlocked. The old keys are left
+// in place (sync only ever unions this map), and this runs on every check, so
+// a copy pulled from the cloud with old keys is translated too.
+function hearthMigrateTiers(){
+  var u=babelHearth.unlocked||{}, top={}, changed=false;
+  for(var key in u){
+    if(!u[key]) continue;
+    var m=/^([a-z]+):(\d+)$/.exec(key); if(!m) continue;
+    var v=(HEARTH_TIERS_V1[m[1]]||[])[+m[2]];
+    if(v!=null && !(top[m[1]]>=v)) top[m[1]]=v;
+  }
+  // Points must never drop across the change: remember what the old keys
+  // were worth (5 x old position) as a floor.
+  var oldPts=0;
+  for(var ok in u){ var mm=u[ok]&&/^([a-z]+):(\d+)$/.exec(ok); if(mm && HEARTH_TIERS_V1[mm[1]]) oldPts+=5*(+mm[2]+1); }
+  if(oldPts>(babelHearth.ptsFloor||0)){ babelHearth.ptsFloor=oldPts; changed=true; }
+  HEARTH_TRACKS.forEach(function(t){
+    if(top[t.k]==null) return;
+    t.tiers.forEach(function(v,i){
+      var nk=tierKey(t,i);
+      if(v<=top[t.k] && !u[nk]){ u[nk]=1; changed=true; }
+    });
+  });
+  return changed;
+}
 // One entry per REAL book (deduped by bookId), merging the fullest copy —
 // a book sitting in several lists counts once.
 function _hearthBooks(){
@@ -7614,10 +7664,11 @@ function hearthStats(){
 // Unlock every tier the numbers have passed. On first run this naturally
 // recognises everything already earned. Unlocking is permanent.
 function hearthCheckUnlocks(){
+  var migrated=hearthMigrateTiers();
   var v=hearthStats(), gained=0;
   HEARTH_TRACKS.forEach(function(t){
     t.tiers.forEach(function(val,i){
-      var key=t.k+':'+i;
+      var key=tierKey(t,i);
       if(babelHearth.unlocked[key]) return;
       if((v[t.k]||0)>=val){ babelHearth.unlocked[key]=1; gained++; }
     });
@@ -7625,27 +7676,35 @@ function hearthCheckUnlocks(){
   [['owl',v.owl],['bird',v.bird]].forEach(function(o){
     if(!babelHearth.unlocked[o[0]] && o[1]){ babelHearth.unlocked[o[0]]=1; gained++; }
   });
-  if(gained) saveHearth();
+  if(gained||migrated) saveHearth();
   return gained;
 }
 // What each achievement is worth. A higher rung on a ladder is worth more than
 // the one below it — the 30th tier of reading time should not pay the same as
 // the first hour. One-off badges are a flat 10.
 var ACH_ONEOFF_PTS=10;
+// Worth 5 x the rung's position on its CURRENT ladder. Pre-v67 index keys
+// ("time:12") are worth nothing: their value-key twins carry the points.
+var _hTrackBy={}; HEARTH_TRACKS.forEach(function(t){ _hTrackBy[t.k]=t; });
 function achPoints(key){
-  var i=String(key).indexOf(':');
-  return i<0 ? ACH_ONEOFF_PTS : 5*((parseInt(key.slice(i+1),10)||0)+1);
+  key=String(key);
+  var at=key.indexOf('@');
+  if(at<0) return key.indexOf(':')<0 ? ACH_ONEOFF_PTS : 0;
+  var t=_hTrackBy[key.slice(0,at)]; if(!t) return 0;
+  var i=t.tiers.indexOf(+key.slice(at+1));
+  return i<0 ? 0 : 5*(i+1);
 }
 function hearthPoints(){
   var n=0;
   for(var k in (babelHearth.unlocked||{})) if(babelHearth.unlocked[k]) n+=achPoints(k);
-  return n;
+  var oneOff=0; ['owl','bird'].forEach(function(o){ if(babelHearth.unlocked[o]) oneOff+=ACH_ONEOFF_PTS; });
+  return Math.max(n, (babelHearth.ptsFloor||0)+oneOff);
 }
 function hearthAchCount(){
   var got=0, all=2;   // the two one-off badges
   HEARTH_TRACKS.forEach(function(t){
     all+=t.tiers.length;
-    t.tiers.forEach(function(x,i){ if(babelHearth.unlocked[t.k+':'+i]) got++; });
+    t.tiers.forEach(function(x,i){ if(babelHearth.unlocked[tierKey(t,i)]) got++; });
   });
   ['owl','bird'].forEach(function(k){ if(babelHearth.unlocked[k]) got++; });
   return {got:got,all:all};
@@ -7710,13 +7769,13 @@ function renderHearth(){
   var v=hearthStats();
   var rows=HEARTH_TRACKS.map(function(t){
     var val=v[t.k]||0, nextI=-1;
-    for(var i=0;i<t.tiers.length;i++){ if(!babelHearth.unlocked[t.k+':'+i]){ nextI=i; break; } }
-    var earned=t.tiers.filter(function(x,i){return babelHearth.unlocked[t.k+':'+i];}).length;
+    for(var i=0;i<t.tiers.length;i++){ if(!babelHearth.unlocked[tierKey(t,i)]){ nextI=i; break; } }
+    var earned=t.tiers.filter(function(x,i){return babelHearth.unlocked[tierKey(t,i)];}).length;
     var prev = nextI>0 ? t.tiers[nextI-1] : 0;
     var goal = nextI<0 ? t.tiers[t.tiers.length-1] : t.tiers[nextI];
     var prog = nextI<0 ? 1 : Math.max(0,Math.min((val-prev)/((goal-prev)||1),1));
     return {t:t,val:val,earned:earned,goal:goal,prog:prog,done:nextI<0,
-            next:nextI<0?0:achPoints(t.k+':'+nextI)};
+            next:nextI<0?0:achPoints(tierKey(t,nextI))};
   });
   // Closest to the next tier first; finished ladders sink to the bottom.
   rows.sort(function(a,b){
@@ -7726,7 +7785,7 @@ function renderHearth(){
   h+=rows.map(function(r){
     var t=r.t, open=_hOpen[t.k];
     var ladder = open ? '<div class="h-ladder">'+t.tiers.map(function(x,i){
-        var got=babelHearth.unlocked[t.k+':'+i];
+        var got=babelHearth.unlocked[tierKey(t,i)];
         return '<span class="h-tier'+(got?' got':'')+'">'+_hNum(x)+t.suf+'</span>';
       }).join('')+'</div>' : '';
     return '<div class="h-row ach'+(r.done?' done':'')+'">'
