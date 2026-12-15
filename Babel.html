@@ -1534,6 +1534,17 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 .rc-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .rc-btn{border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:var(--ui);font-size:13px;font-weight:600;border-radius:999px;padding:9px 16px;cursor:pointer;position:relative;z-index:5}
 .rc-btn.pri{background:var(--accent);color:var(--bg1);border-color:var(--accent)}
+#rc-panel{position:absolute;left:0;right:0;bottom:0;max-height:78%;z-index:8;background:var(--surface);border-radius:20px 20px 0 0;border-top:1px solid var(--border);box-shadow:0 -20px 50px rgba(0,0,0,.45);display:flex;flex-direction:column;transform:translateY(105%);visibility:hidden;transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s .45s;padding-bottom:env(safe-area-inset-bottom,0px)}
+#rc-panel.on{transform:none;visibility:visible;transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s}
+.rc-panel-h{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 10px;font-family:var(--display);font-size:20px;font-weight:600}
+.rc-panel-x{border:0;background:none;color:var(--text);font-size:18px;width:34px;height:34px;cursor:pointer}
+#rc-panel-b{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 14px 18px;display:flex;flex-direction:column;gap:8px;touch-action:pan-y}
+.rc-pr{display:flex;align-items:center;gap:12px;padding:6px;border-radius:12px}
+.rc-pr[onclick]{cursor:pointer}
+.rc-pr[onclick]:active{background:var(--bg1)}
+.rc-pr .rc-cov{width:40px}
+.rc-pr .rc-cov.ph span{font-size:7px}
+.rc-pr-r{color:var(--star);font-size:12px;letter-spacing:1px;flex:none}
 @media (prefers-reduced-motion:reduce){.rc-in,.rc-pop,.rc-mb,.rc-hours div{animation-duration:.01ms!important}.rc-blob{transition:none}}
 </style>
 </head>
@@ -1747,6 +1758,7 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
   <div class="rc-tag" id="rc-tag"></div>
   <button class="rc-x" onclick="closeRecap()" aria-label="Close">&#x2715;</button>
   <div class="rc-stage" id="rc-stage"></div>
+  <div id="rc-panel"><div class="rc-panel-h"><span id="rc-panel-t"></span><button class="rc-panel-x" onclick="rcClosePanel()" aria-label="Close">&#x2715;</button></div><div id="rc-panel-b"></div></div>
   <div class="rc-hint" id="rc-hint">Tap to continue &middot; hold to pause</div>
 </div>
 <div class="sheet-overlay hidden" id="runaway-sheet">
@@ -7336,7 +7348,7 @@ function loadHearth(){
 // The build the PAGE is running, compared against the build the SERVICE WORKER
 // is serving. When they disagree the phone is running a file nobody intended,
 // which is invisible without this and impossible to debug.
-var BABEL_VERSION='babel-v64';
+var BABEL_VERSION='babel-v65';
 // A save that does not reach the disk is the one failure that looks exactly
 // like success until the next reload, so it gets said out loud immediately.
 window.babelStorageFailed=function(msg){
@@ -9382,7 +9394,8 @@ function _rcSlides(d){
       +'<div class="rc-unit rc-in" style="--d:300">'+(n===1?'book':'books')+'</div>'
       +'<div class="rc-wall" style="--cols:'+cols+';'+(n<=3?'max-width:'+(n*110)+'px':'')+'">'
         +shown.map(function(b,i){ return _rcCover(b,'rc-pop',600+i*70); }).join('')+'</div>'
-      +(finBooks.length>shown.length?'<div class="rc-p rc-in" style="--d:1400">and '+(finBooks.length-shown.length)+' more</div>':'')
+      +'<div class="rc-in" style="--d:1400"><button class="rc-btn" onclick="event.stopPropagation();rcShowFinished()">'
+        +(finBooks.length>shown.length?'See all '+n:'See the list')+' \u203a</button></div>'
       +(finBooks.length<n?'<div class="rc-p rc-in" style="--d:1400">'+_rcPlural(n-finBooks.length,'reread')+' among them.</div>':'')
       +'</div>');
   }
@@ -9475,18 +9488,12 @@ function _rcSlides(d){
       }).join('')+'</div></div>');
   }
 
-  // 10. Highest rated finish
-  var rated=fin.filter(function(f){ return f.rating>0; }).sort(function(a,b){ return (b.rating-a.rating) || b.date.localeCompare(a.date); });
-  if(rated.length){
-    var r=rated[0], stars='';
-    for(var s=1;s<=5;s++) stars+= r.rating>=s ? '★' : (r.rating>=s-0.5 ? '⯪' : '☆');
-    S.push('<div class="rc-slide c">'
-      +'<div class="rc-k rc-in">Your favourite finish</div>'
-      +_rcCover(r.b,'rc-top1 rc-pop',300)
-      +'<div class="rc-h rc-in" style="--d:700">'+esc(r.b.title||'Untitled')+'</div>'
-      +'<div class="rc-stars rc-in" style="--d:900">'+stars+'</div>'
-      +(rated.length>1?'<div class="rc-p rc-in" style="--d:1100">out of '+_rcPlural(rated.length,'rated finish','rated finishes')+'</div>':'')
-      +'</div>');
+  // 10. Favourite finish. Stars alone cannot pick it: a year holds a dozen
+  // five-star finishes, and the newest of them is not the favourite. So the
+  // favourite is his to choose, kept per period; until he does, a single top
+  // rating is shown, and a tie shows the tied books and asks.
+  if(fin.length){
+    S.push(_rcFavSlide(d));
   }
 
   // 11. Summary card
@@ -9511,6 +9518,99 @@ function _rcSlides(d){
   return S;
 }
 
+function _rcPKey(p){ return p.kind==='year' ? String(p.y) : p.y+'-'+(p.m+1); }
+function _rcFavs(){ try{ return JSON.parse(storage.getItem('rl_recap_fav')||'{}')||{}; }catch(e){ return {}; } }
+function _rcStars(v){ var s=''; for(var i=1;i<=5;i++) s+= v>=i ? '\u2605' : (v>=i-0.5 ? '\u2BEA' : '\u2606'); return s; }
+// Each book once, at its best rating in the period.
+function _rcFinUniq(d){
+  var m={}, out=[];
+  d.finishes.forEach(function(f){
+    var k=_rcBookKey(f.b);
+    if(!m[k]){ m[k]={b:f.b, k:k, rating:f.rating, date:f.date, n:1}; out.push(m[k]); }
+    else { m[k].n++; if(f.rating>m[k].rating) m[k].rating=f.rating; if(f.date>m[k].date) m[k].date=f.date; }
+  });
+  return out;
+}
+function _rcFavSlide(d){
+  var uniq=_rcFinUniq(d), pick=_rcFavs()[_rcPKey(d.p)], chosen=null;
+  uniq.forEach(function(u){ if(u.k===pick) chosen=u; });
+  var h='<div class="rc-slide c" id="rc-fav">';
+  if(chosen){
+    h+='<div class="rc-k rc-in">Your favourite finish</div>'
+      +_rcCover(chosen.b,'rc-top1 rc-pop',300)
+      +'<div class="rc-h rc-in" style="--d:700">'+esc(chosen.b.title||'Untitled')+'</div>'
+      +(chosen.b.author?'<div class="rc-p rc-in" style="--d:800">'+esc(chosen.b.author)+'</div>':'')
+      +(chosen.rating?'<div class="rc-stars rc-in" style="--d:900">'+_rcStars(chosen.rating)+'</div>':'')
+      +'<div class="rc-in" style="--d:1100"><button class="rc-btn" onclick="event.stopPropagation();rcPickFav()">Change</button></div>';
+    return h+'</div>';
+  }
+  var top=uniq.filter(function(u){ return u.rating>0; }).sort(function(a,b){ return b.rating-a.rating; });
+  var best=top.length?top[0].rating:0, tied=top.filter(function(u){ return u.rating===best; });
+  if(tied.length===1){
+    var r=tied[0];
+    h+='<div class="rc-k rc-in">Your highest rated</div>'
+      +_rcCover(r.b,'rc-top1 rc-pop',300)
+      +'<div class="rc-h rc-in" style="--d:700">'+esc(r.b.title||'Untitled')+'</div>'
+      +'<div class="rc-stars rc-in" style="--d:900">'+_rcStars(r.rating)+'</div>'
+      +'<div class="rc-in" style="--d:1100"><button class="rc-btn" onclick="event.stopPropagation();rcPickFav()">Not your favourite? Pick it</button></div>';
+    return h+'</div>';
+  }
+  var list = tied.length ? tied : uniq, cols=list.length<=4?list.length:(list.length<=9?3:4);
+  h+='<div class="rc-k rc-in">'+(tied.length ? _rcPlural(tied.length, (best>=5?'five-star':_rcStars(best))+' finish', (best>=5?'five-star':_rcStars(best))+' finishes') : 'Your finishes')+'</div>'
+    +'<div class="rc-h rc-in" style="--d:150">Which one was the favourite?</div>'
+    +'<div class="rc-wall" style="--cols:'+cols+';max-width:'+(cols*78)+'px">'
+      +list.slice(0,12).map(function(u,i){ return '<div onclick="event.stopPropagation();rcSetFav(\''+esc(u.k).replace(/'/g,"\\'")+'\')" style="cursor:pointer">'+_rcCover(u.b,'rc-pop',400+i*60)+'</div>'; }).join('')
+    +'</div>'
+    +'<div class="rc-in" style="--d:1200"><button class="rc-btn pri" onclick="event.stopPropagation();rcPickFav()">Pick your favourite</button></div>';
+  return h+'</div>';
+}
+// ── Panel: a list that slides up over the recap and pauses it ───────────────
+function _rcPanel(title,body){
+  var el=document.getElementById('rc-panel');
+  document.getElementById('rc-panel-t').textContent=title;
+  document.getElementById('rc-panel-b').innerHTML=body;
+  document.getElementById('rc-panel-b').scrollTop=0;
+  el.classList.add('on');
+  _rc.panel=true; clearTimeout(_rc.timer);
+  document.getElementById('recap').classList.add('paused');
+}
+function rcClosePanel(){
+  var el=document.getElementById('rc-panel'); if(!el) return;
+  el.classList.remove('on'); _rc.panel=false;
+  document.getElementById('recap').classList.remove('paused');
+  _rcArm();
+}
+function _rcRow(u,extra,onclick){
+  return '<div class="rc-pr"'+(onclick?' onclick="'+onclick+'"':'')+'>'+_rcCover(u.b)
+    +'<div style="min-width:0;flex:1"><div class="rc-li-t">'+esc(u.b.title||'Untitled')+'</div>'
+    +'<div class="rc-li-s">'+esc([u.b.author,extra].filter(Boolean).join(' \u00b7 '))+'</div></div>'
+    +(u.rating?'<span class="rc-pr-r">'+_rcStars(u.rating)+'</span>':'')+'</div>';
+}
+function _rcDate(iso){ var m=(iso||'').match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); return m ? RC_MON[+m[2]-1].slice(0,3)+' '+(+m[3]) : ''; }
+function rcShowFinished(){
+  var d=_rc.d; if(!d) return;
+  var rows=d.finishes.slice().sort(function(a,b){ return b.date.localeCompare(a.date); });
+  _rcPanel(_rcPlural(rows.length,'book')+' finished', rows.map(function(f){
+    return _rcRow({b:f.b, rating:f.rating}, _rcDate(f.date)+(f.audio?' \u00b7 audio':''));
+  }).join(''));
+}
+function rcPickFav(){
+  var d=_rc.d; if(!d) return;
+  var uniq=_rcFinUniq(d).sort(function(a,b){ return (b.rating-a.rating) || b.date.localeCompare(a.date); });
+  var cur=_rcFavs()[_rcPKey(d.p)];
+  _rcPanel('Pick your favourite', uniq.map(function(u){
+    return _rcRow(u, (u.k===cur?'your pick':_rcDate(u.date)), "rcSetFav('"+esc(u.k).replace(/'/g,"\\'")+"')");
+  }).join(''));
+}
+function rcSetFav(k){
+  var f=_rcFavs(); f[_rcPKey(_rc.d.p)]=k;
+  try{ storage.setItem('rl_recap_fav', JSON.stringify(f)); }catch(e){}
+  // Rebuild the cards so the summary and this slide both show the pick.
+  _rc.slides=_rcSlides(_rc.d);
+  if(_rc.panel){ document.getElementById('rc-panel').classList.remove('on'); _rc.panel=false; document.getElementById('recap').classList.remove('paused'); }
+  rcGo(_rc.i);
+}
+
 // ── The player ─────────────────────────────────────────────────────────────
 function openRecap(p){
   var el=document.getElementById('recap'); if(!el) return;
@@ -9523,6 +9623,7 @@ function openRecap(p){
 }
 function closeRecap(){
   clearTimeout(_rc.timer);
+  try{ document.getElementById('rc-panel').classList.remove('on'); }catch(e){} _rc.panel=false;
   var el=document.getElementById('recap'); if(el) el.classList.add('hidden');
   document.body.style.overflow='';
 }
@@ -9545,7 +9646,7 @@ function rcGo(i){
 }
 function _rcArm(){
   clearTimeout(_rc.timer);
-  if(_rc.i>=_rc.slides.length-1 || _rc.held) return;
+  if(_rc.i>=_rc.slides.length-1 || _rc.held || _rc.panel) return;
   _rc.started=Date.now(); _rc.left=_rc.left>0?_rc.left:RC_SLIDE_MS;
   _rc.timer=setTimeout(function(){ _rc.left=0; rcGo(_rc.i+1); }, _rc.left);
 }
@@ -9574,7 +9675,7 @@ function _rcCountUp(root){
   function el(){ return document.getElementById('recap'); }
   document.addEventListener('pointerdown',function(e){
     var r=el(); if(!r || r.classList.contains('hidden') || !r.contains(e.target)) return;
-    if(e.target.closest('button')) return;
+    if(e.target.closest('button') || e.target.closest('#rc-panel') || e.target.closest('[onclick]')) return;
     downAt=Date.now(); x0=e.clientX; y0=e.clientY; moved=false;
     _rc.held=true; r.classList.add('paused');
     clearTimeout(_rc.timer);
@@ -9590,10 +9691,11 @@ function _rcCountUp(root){
     _rc.left=0;
     if(e.clientX < window.innerWidth*0.33) rcGo(_rc.i-1); else rcGo(_rc.i+1);
   });
-  document.addEventListener('pointercancel',function(){ var r=el(); downAt=0; _rc.held=false; if(r) r.classList.remove('paused'); _rcArm(); });
+  document.addEventListener('pointercancel',function(){ var r=el(); downAt=0; _rc.held=false; if(r && !_rc.panel) r.classList.remove('paused'); _rcArm(); });
   document.addEventListener('keydown',function(e){
     var r=el(); if(!r || r.classList.contains('hidden')) return;
-    if(e.key==='Escape') closeRecap();
+    if(e.key==='Escape'){ if(_rc.panel) rcClosePanel(); else closeRecap(); }
+    else if(_rc.panel) return;
     else if(e.key==='ArrowRight'){ _rc.left=0; rcGo(_rc.i+1); }
     else if(e.key==='ArrowLeft'){ _rc.left=0; rcGo(_rc.i-1); }
   });
