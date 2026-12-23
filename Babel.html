@@ -3029,7 +3029,6 @@ function genreColor(g){
   var cust=allGenres().filter(function(x){return !GENRE_COLORS[x];});
   return FALLBACK[Math.max(0,cust.indexOf(g))%FALLBACK.length];
 }
-function genreTagHTML(g){var c=genreColor(g);return '<span class="genre-tag" style="background:'+c+'1a;color:'+c+';border:1px solid '+c+'44">'+esc(g)+'</span>';}
 
 // Display-only stars for library rows — rating now happens inside a
 // read-through on the book page, so rows are purely informational.
@@ -3409,15 +3408,6 @@ function applyFiltersDebounced(){
 }
 
 // ── Sorting ───────────────────────────────────────────────────────────────────
-function sortBy(key){
-  if(sortKey===key)sortDir*=-1;else{sortKey=key;sortDir=1;}
-  ["title","author","pages","myRating","genre"].forEach(function(k){
-    var th=document.getElementById("th-"+k);if(!th)return;
-    th.classList.toggle("sorted",k===sortKey);
-    th.querySelector(".arr").textContent=k===sortKey?(sortDir===1?"↑":"↓"):"↕";
-  });
-  renderTable();
-}
 // ── Filter + sort panels ────────────────────────────────────────────────────
 var FS_SORTS=[['title','Title A\u2013Z'],['title-d','Title Z\u2013A'],['author','Author A\u2013Z'],['author-d','Author Z\u2013A'],
   ['rating-d','Rating, highest'],['rating','Rating, lowest'],['pages-d','Longest'],['pages','Shortest'],
@@ -3604,25 +3594,6 @@ function filteredBooks(){
   return list;
 }
 
-// Tap a book card to read its description. This used to be a tooltip anchored
-// to the card, which meant a long summary ran off the bottom of the screen and
-// sat on top of the surrounding rows. It is a sheet now, like the day and year
-// sheets: full width, scrolls on its own, dismissed by the grab handle, the
-// backdrop or Done. showTT/hideTT/toggleTT and their positioning maths are gone
-// with the tooltip they served.
-function openDescSheet(idx){
-  var b=books[idx]; if(!b) return;
-  var st=seriesText(b);
-  document.getElementById('desc-title').textContent=b.title||'Book';
-  document.getElementById('desc-sub').textContent=
-    [b.author,(b.translator?'trans. '+b.translator:''),st,b.genre,
-     lengthTag(b,curReadOf(b))]
-    .filter(Boolean).join(' \u00b7 ');
-  document.getElementById('desc-body').innerHTML = (b.summary||'').trim()
-    ? esc(b.summary)
-    : '<span class="desc-none">No description added yet \u2014 open the \u22ef menu and choose Edit book details to add one.</span>';
-  document.getElementById('desc-sheet').classList.remove('hidden');
-}
 function closeDescSheet(){
   var el=document.getElementById('desc-sheet'); if(el) el.classList.add('hidden');
 }
@@ -3830,13 +3801,6 @@ function submitBook(){
 }
 
 // ── Edit summary modal ────────────────────────────────────────────────────────
-function openModal(idx){
-  modalIdx=idx;
-  var b=books[idx],st=seriesText(b);
-  document.getElementById("modal-subtitle").textContent=b.title+(st?"  ·  "+st:"");
-  document.getElementById("modal-textarea").value=b.summary||"";
-  document.getElementById("edit-modal").classList.remove("hidden");
-}
 function closeModal(){document.getElementById("edit-modal").classList.add("hidden");modalIdx=-1;}
 function saveModal(){
   if(modalIdx<0)return;
@@ -3951,13 +3915,6 @@ function openDetailsModal(idx){
 function closeDetailsModal(){ closeAddSheet(); }
 function renderDetailsGenrePills(){
   try{ genreType('d'); }catch(e){}
-}
-function selectDetailsGenre(g){
-  detailsSelectedGenre=g;
-  document.getElementById("d-custom-genre").value="";
-  renderDetailsGenrePills();
-  updateDetailsGenrePreview();
-  clearDetailsError();
 }
 function onDetailsCustomGenreInput(){
   detailsSelectedGenre="";
@@ -4565,7 +4522,6 @@ function progText(r,cur,total){
   if(total>0) return unitStr(r,cur)+' of '+unitStr(r,total)+' ('+Math.min(100,Math.round(cur/total*100))+'%)';
   return (cur>0) ? (unitStr(r,cur)+' \u00b7 '+noTotalText(r).toLowerCase()) : noTotalText(r);
 }
-function unitShort(r,n){ return isAudioRead(r)?fmtMins(n):(n+'p'); }
 function readById(b,id){
   var ss=(b&&b.sessions)||[];
   for(var i=0;i<ss.length;i++) if(ss[i].id===id) return ss[i];
@@ -5511,39 +5467,6 @@ function currentPageFor(b){
   return max;
 }
 
-// Start a timer for books[idx]. Stores the start state and shows the
-// inline page prompt to capture which page the user is starting on.
-function startTimer(idx){
-  // If a timer is already running on a DIFFERENT book, finish-without-prompt
-  // by saving the current elapsed as a session ending at the start page
-  // (best we can do without an interactive end-page prompt for that book).
-  if(activeTimer){
-    if(activeTimer.listId===activeId && tmrBookIdx()===idx){
-      return; // already running on this book — no-op
-    }
-    // Switching books: just drop the prior session quietly. The user
-    // can re-create it via the manual flow if needed. This avoids
-    // surprise data and prompt cascades.
-    cancelTimerSilently();
-  }
-  var b=books[idx];
-  var suggestedPage = currentPageFor(b) || 0;
-  showPagePrompt("start", suggestedPage, function(page){
-    activeTimer = {
-      listId: activeId, bookIdx: idx, bookId: b.bookId,
-      bookTitle: b.title, bookAuthor: b.author, bookPages: b.pages,
-      startTime: Date.now(), startPage: page,
-      accumulatedSec: 0, pausedAt: null
-    };
-    saveActiveTimer();
-    if(!b.isReading){ b.isReading=true; saveCurrentList(); fanOutBookFlags(idx); }  // Option B auto-toggle
-    renderRLModal();
-    renderTimerWidget();
-    startTimerTick();
-    // Re-render the table so the row picks up the timer-active class
-    if(currentTab==="list") renderTable();
-  });
-}
 function pauseTimer(){
   if(!activeTimer || activeTimer.pausedAt) return;
   activeTimer.pausedAt = Date.now();
@@ -5639,13 +5562,6 @@ function finishTimer(){
     updateStats(); // refresh Read Today / This Week stats
     try{ hearthCheckUnlocks(); renderHearth(); }catch(e){}
   });
-}
-// Drop a timer without logging (used when switching to a different book).
-function cancelTimerSilently(){
-  activeTimer = null;
-  saveActiveTimer();
-  stopTimerTick();
-  renderTimerWidget();
 }
 
 // Live tick: refreshes the visible timer text every second.
@@ -6257,14 +6173,6 @@ function rlEditSave(idx){
   try{ updateStats(); }catch(e){}
   try{ renderTable(); }catch(e){}
 }
-function formatRLDate(ms){
-  if(!ms) return "—";
-  try{
-    var d = new Date(ms);
-    return d.toLocaleDateString(undefined, {month:"short", day:"numeric", year:"numeric"})
-         + " · " + d.toLocaleTimeString(undefined, {hour:"numeric", minute:"2-digit"});
-  }catch(e){ return "—"; }
-}
 function deleteRLSession(i){
   if(rlOpenIdx<0) return;
   var b = books[rlOpenIdx];
@@ -6610,29 +6518,6 @@ function updS(i,field,val){
 
 
 // ── Update download ───────────────────────────────────────────────────────────
-function downloadUpdate(){
-  var url="https://raw.githubusercontent.com/NERV-22/Babel/refs/heads/main/Babel.html";
-  showToast("Downloading latest version...");
-  fetch(url)
-    .then(function(r){
-      if(!r.ok)throw new Error("Failed to fetch");
-      return r.blob();
-    })
-    .then(function(blob){
-      var a=document.createElement("a");
-      var burl=URL.createObjectURL(blob);
-      a.href=burl;
-      a.download="Babel.html";
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(burl);
-      showToast("Downloaded! Replace your old file with the new one.");
-    })
-    .catch(function(){
-      showToast("Could not download — check your internet connection.");
-    });
-}
 
 // ── Init ──────────────────────────────────────────────────────────────────────
 // ── Init ──────────────────────────────────────────────────────────────────────
@@ -6773,7 +6658,6 @@ function tmrSessionFmt(b){
   if(activeTimer && (activeTimer.fmt==='audio'||activeTimer.fmt==='print')) return activeTimer.fmt;
   return readFormat(curReadOf(b));
 }
-function tmrSessionAudio(b){ return tmrSessionFmt(b)==='audio'; }
 function fmtTotal(b,fmt){ return readTotal(b,{format:fmt}); }
 function tmrPosField(id,audio,val,max){
   val=Math.max(0,Math.round(val||0));
@@ -6962,7 +6846,6 @@ function tmrConfirmFinish(){
   // screen had selected, and quietly gave that book an empty read if it had none.
   showToast('Logged '+formatHMS(sec)+' \u00b7 '+unitStr({format:_cfmt},Math.max(0,endPage-startPage)));
 }
-function tmrStartFromReading(idx){ tmrSel(idx); switchScreen('timer'); }
 /* A session running longer than this on reopening is treated as suspect rather
    than banked silently. Change this one number to move the threshold. */
 var MAX_PLAUSIBLE_SESSION_HOURS = 3;
@@ -7397,7 +7280,6 @@ function renderReadingScreen(){
 }
 
 /* ---- status filter pills ---- */
-function setReadFilter(v){ var sel=document.getElementById('read-select'); if(sel) sel.value=v; renderStatusPills(); applyFilters(); }
 function renderStatusPills(){ var sp=document.getElementById('status-pills'); if(!sp) return; var sel=document.getElementById('read-select'); var cur=sel?sel.value:''; Array.prototype.forEach.call(sp.querySelectorAll('button'), function(b){ b.classList.toggle('active', b.getAttribute('data-rf')===cur); }); }
 
 /* ---- stats: genre chart ---- */
@@ -7438,7 +7320,7 @@ function loadHearth(){
 // The build the PAGE is running, compared against the build the SERVICE WORKER
 // is serving. When they disagree the phone is running a file nobody intended,
 // which is invisible without this and impossible to debug.
-var BABEL_VERSION='babel-v67';
+var BABEL_VERSION='babel-v68';
 // A save that does not reach the disk is the one failure that looks exactly
 // like success until the next reload, so it gets said out loud immediately.
 window.babelStorageFailed=function(msg){
@@ -8272,13 +8154,6 @@ function _hasReadEnd(b){ return (b.sessions||[]).some(function(x){ return x && (
 function _finishedInYear(b,yr,ticked){
   if(_readEndInYear(b,yr)) return true;
   return !!(ticked && !_hasReadEnd(b) && b.finishedAt && new Date(b.finishedAt).getFullYear()===yr);
-}
-// Year a book was last finished: latest read date, else the checkbox stamp.
-function _finishYear(b){
-  var yr=null;
-  (b.sessions||[]).forEach(function(x){ var m=((x&&x.end)||'').match(/^(\d{4})/); if(m){ var y=+m[1]; if(!yr||y>yr) yr=y; } });
-  if(yr) return yr;
-  return b.finishedAt ? new Date(b.finishedAt).getFullYear() : null;
 }
 function _dsTime(sec){ var hh=Math.floor(sec/3600), mm=Math.round((sec%3600)/60); return hh>0?(hh+'h '+mm+'m'):(mm+'m'); }
 function renderDeepStats(){
