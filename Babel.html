@@ -1728,6 +1728,8 @@ html.m-on .tmr-primary:not(.disabled){animation:mBreatheGlow 3.4s ease-in-out in
     <button class="backup-btn import" onclick="document.getElementById('import-input').click()">⬆ Import backup</button>
     <input type="file" id="import-input" accept=".json" style="display:none" onchange="importBackup(event)"/>
     <span class="backup-label">Exports the active list to a file; import restores into the active list</span>
+    <button class="backup-btn export" onclick="exportEverything()">⬇ Export everything</button>
+    <span class="backup-label" id="export-all-note">Every list and your covers in one file, for the new Babel</span>
   </div>
         </div>
         <div class="set-group">
@@ -4122,6 +4124,56 @@ function exportBackup(){
   document.body.appendChild(a);a.click();
   document.body.removeChild(a);URL.revokeObjectURL(url);
   showToast("Backup of \""+name+"\" saved");
+}
+// Every list, the settings and the covers in one file, for the new Babel to
+// read. Only ever reads: nothing in storage is written or re-stamped here, so
+// it cannot change a list or queue a sync.
+function everythingJSON(){
+  function stored(k){ try{ return JSON.parse(storage.getItem(k)||'[]'); }catch(e){ return []; } }
+  var rows=lists.map(function(l){
+    var open=l.id===activeId;
+    return {id:l.id, name:l.name||'', theme:l.theme||null, updatedAt:l.updatedAt||0,
+            books:open?books:stored(listKey(l.id)), read:open?[...readSet]:stored(readKey(l.id))};
+  });
+  rows.push({id:'__settings', name:'__settings', books:[], read:[],
+             theme:{goalMin:babelGoalMin, yearlyGoal:babelYearlyGoal, hearth:babelHearth}});
+  return coverStore.all().then(function(m){
+    var covers={}, n=0;
+    for(var k in (m||{})) if(k!=='__shared__' && m[k]){ covers[k]=m[k]; n++; }
+    return {text:JSON.stringify({exportedAt:new Date().toISOString(), lists:rows, covers:covers}), covers:n};
+  });
+}
+// The phone app is a WebView, where a download link can do nothing at all and
+// say nothing about it. So use the phone's own file and share plugins when the
+// app has them, and otherwise try the link and say where to look.
+function exportEverything(){
+  var note=document.getElementById('export-all-note');
+  function say(t){ if(note) note.textContent=t; }
+  var name='babel-everything-'+todayISO()+'.json';
+  say('Putting it together\u2026');
+  return everythingJSON().then(function(x){
+    var cap=window.Capacitor, native=!!(cap&&cap.isNativePlatform&&cap.isNativePlatform());
+    var has=function(p){ return native && cap.isPluginAvailable && cap.isPluginAvailable(p) && cap.Plugins && cap.Plugins[p]; };
+    var what=(lists.length===1?'1 list':lists.length+' lists')+' and '+(x.covers===1?'1 cover':x.covers+' covers');
+    var fs=has('Filesystem'), share=has('Share');
+    if(fs){
+      return fs.writeFile({path:name, data:x.text, directory:share?'CACHE':'DOCUMENTS', encoding:'utf8', recursive:true}).then(function(f){
+        if(!share){ say('Saved '+what+' as '+name+' in Documents.'); return; }
+        return share.share({title:name, url:f.uri}).then(function(){ say('Shared '+what+' as '+name+'.'); });
+      });
+    }
+    var url=URL.createObjectURL(new Blob([x.text],{type:'application/json'}));
+    var a=document.createElement('a');
+    a.href=url; a.download=name;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    // Large files can still be reading from it after the click.
+    setTimeout(function(){ URL.revokeObjectURL(url); },60000);
+    say('Look in Downloads for '+name+' ('+what+').'
+      +(native?' If it is not there, this app cannot save files. It has: '+((cap.PluginHeaders||[]).map(function(p){ return p.name; }).join(', ')||'no plugins')+'.':''));
+  }).catch(function(e){
+    if(/cancel/i.test(String(e&&e.message))) say('Not shared. Tap Export everything to try again.');
+    else say('That did not work: '+((e&&e.message)||e));
+  });
 }
 function importBackup(e){
   var file=e.target.files[0];if(!file)return;
@@ -7320,7 +7372,7 @@ function loadHearth(){
 // The build the PAGE is running, compared against the build the SERVICE WORKER
 // is serving. When they disagree the phone is running a file nobody intended,
 // which is invisible without this and impossible to debug.
-var BABEL_VERSION='babel-v68';
+var BABEL_VERSION='babel-v69';
 // A save that does not reach the disk is the one failure that looks exactly
 // like success until the next reload, so it gets said out loud immediately.
 window.babelStorageFailed=function(msg){
